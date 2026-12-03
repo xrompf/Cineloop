@@ -1,7 +1,14 @@
 import gsap from "gsap";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { prefersReducedMotion } from "../../app/ui";
-import { fetchAnimeTmdbMapping, fetchSeriesMeta, fetchTmdbId } from "../catalog";
+import {
+  fetchAnimeTmdbMapping,
+  fetchSeriesMeta,
+  fetchTitleLanguages,
+  fetchTmdbId,
+  type TitleLanguageEntry,
+  type TitleLanguagesInfo,
+} from "../catalog";
 import type { EpisodeVideo, MediaItem } from "../types";
 
 export type PlayerSession =
@@ -56,34 +63,84 @@ interface ServerDef {
   meta: string;
   category: ServerCategory;
   hasAds?: boolean;
+  dedicatedLangs?: string[];
+  supportsOriginalAudio?: boolean;
+  supportsMultiSub?: boolean;
 }
 
 const STREAM_SERVERS: ServerDef[] = [
   // Recommended / clean servers
-  { id: "best", label: "Best Server", meta: "Auto HD", category: "recommended" },
-  { id: "vidlux", label: "VidLux", meta: "Fast Mirror", category: "recommended" },
-  { id: "cinesrc", label: "CineSrc", meta: "Direct", category: "recommended" },
+  {
+    id: "best",
+    label: "Best Server",
+    meta: "Auto HD · Multi-Sub",
+    category: "recommended",
+    supportsOriginalAudio: true,
+    supportsMultiSub: true,
+  },
+  {
+    id: "vidlux",
+    label: "VidLux",
+    meta: "Fast · Multi-Sub",
+    category: "recommended",
+    supportsOriginalAudio: true,
+    supportsMultiSub: true,
+  },
+  {
+    id: "cinesrc",
+    label: "CineSrc",
+    meta: "Direct · Multi-Sub",
+    category: "recommended",
+    supportsOriginalAudio: true,
+    supportsMultiSub: true,
+  },
 
   // Regional / Language servers
-  { id: "russian", label: "Russian", meta: "RU Audio", category: "languages" },
-  { id: "french", label: "French", meta: "VF / VOSTFR", category: "languages" },
-  { id: "spanish", label: "Spanish", meta: "ES · Ads", category: "languages", hasAds: true },
-  { id: "portugues", label: "Portugues", meta: "PT-BR · Ads", category: "languages", hasAds: true },
+  {
+    id: "russian",
+    label: "Russian",
+    meta: "RU Dub / Audio",
+    category: "languages",
+    dedicatedLangs: ["ru"],
+  },
+  {
+    id: "french",
+    label: "French",
+    meta: "VF / VOSTFR",
+    category: "languages",
+    dedicatedLangs: ["fr"],
+  },
+  {
+    id: "spanish",
+    label: "Spanish",
+    meta: "ES / LAT · Ads",
+    category: "languages",
+    hasAds: true,
+    dedicatedLangs: ["es"],
+  },
+  {
+    id: "portugues",
+    label: "Portugues",
+    meta: "PT-BR · Ads",
+    category: "languages",
+    hasAds: true,
+    dedicatedLangs: ["pt"],
+  },
 
   // Standard servers (contains ads)
-  { id: "2embed", label: "2embed.cc", meta: "Multi", category: "standard", hasAds: true },
-  { id: "autoembed", label: "Autoembed", meta: "Multi", category: "standard", hasAds: true },
-  { id: "vidzee", label: "Vidzee", meta: "Mirror", category: "standard", hasAds: true },
-  { id: "vidlink", label: "VidLink", meta: "Mirror", category: "standard", hasAds: true },
-  { id: "111movies", label: "111Movies", meta: "Mirror", category: "standard", hasAds: true },
-  { id: "vidfast", label: "Vidfast", meta: "Mirror", category: "standard", hasAds: true },
-  { id: "nontongo", label: "Nontongo", meta: "Mirror", category: "standard", hasAds: true },
-  { id: "peachify", label: "Peachify", meta: "Mirror", category: "standard", hasAds: true },
-  { id: "vidrock", label: "Vidrock", meta: "Mirror", category: "standard", hasAds: true },
-  { id: "vidstorm", label: "Vidstorm", meta: "Mirror", category: "standard", hasAds: true },
-  { id: "vembed", label: "Vembed", meta: "Mirror", category: "standard", hasAds: true },
-  { id: "vidsrcmov", label: "VidSrcMov", meta: "Mirror", category: "standard", hasAds: true },
-  { id: "smashy", label: "Smashy", meta: "Mirror", category: "standard", hasAds: true },
+  { id: "2embed", label: "2embed.cc", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
+  { id: "autoembed", label: "Autoembed", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
+  { id: "vidzee", label: "Vidzee", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
+  { id: "vidlink", label: "VidLink", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
+  { id: "111movies", label: "111Movies", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
+  { id: "vidfast", label: "Vidfast", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
+  { id: "nontongo", label: "Nontongo", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
+  { id: "peachify", label: "Peachify", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
+  { id: "vidrock", label: "Vidrock", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
+  { id: "vidstorm", label: "Vidstorm", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
+  { id: "vembed", label: "Vembed", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
+  { id: "vidsrcmov", label: "VidSrcMov", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
+  { id: "smashy", label: "Smashy", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
 ];
 
 function buildServerUrl(
@@ -250,6 +307,11 @@ export function PlayerWorkspace({
   const [animeIsMovie, setAnimeIsMovie] = useState(false);
   const [resolvingIds, setResolvingIds] = useState(false);
 
+  const [titleLanguages, setTitleLanguages] = useState<TitleLanguagesInfo | null>(null);
+  const [loadingLanguages, setLoadingLanguages] = useState(false);
+  const [selectedLang, setSelectedLang] = useState<string>("all");
+  const [showAllLangs, setShowAllLangs] = useState(false);
+
   const [animeEp, setAnimeEp] = useState(session.kind === "anime" ? session.startEp : 1);
   const panelRef = useRef<HTMLElement>(null);
   const epListRef = useRef<HTMLDivElement>(null);
@@ -327,6 +389,47 @@ export function PlayerWorkspace({
     };
   }, [session]);
 
+  useEffect(() => {
+    setSelectedLang("all");
+    setShowAllLangs(false);
+    setTitleLanguages(null);
+  }, [session]);
+
+  const isMedia = session.kind === "media";
+  const mediaImdb = isMedia && /^tt\d+/i.test(session.item.id) ? session.item.id : null;
+  const resolvedImdb = isMedia ? mediaImdb : animeImdbId;
+  const currentSeason = isMedia ? season : 1;
+  const currentEpisode = isMedia ? episode : animeEp;
+  const currentKind: "movie" | "series" | "anime" = isMedia ? session.item.type : "anime";
+
+  useEffect(() => {
+    if (resolvingIds) return;
+    let alive = true;
+    setLoadingLanguages(true);
+    fetchTitleLanguages({
+      kind: currentKind,
+      imdbId: resolvedImdb,
+      tmdbId,
+      animeId: isMedia ? undefined : session.id,
+      season: currentSeason,
+      episode: currentEpisode,
+      isMovie: isMedia ? currentKind === "movie" : animeIsMovie,
+    })
+      .then((info) => {
+        if (!alive) return;
+        setTitleLanguages(info);
+        setLoadingLanguages(false);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setLoadingLanguages(false);
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [resolvingIds, currentKind, resolvedImdb, tmdbId, isMedia, session, currentSeason, currentEpisode, animeIsMovie]);
+
   const seasons = useMemo(() => {
     const s = Array.from(new Set(seriesVideos.map((v) => v.season).filter((n) => n > 0))).sort((a, b) => a - b);
     return s.length > 0 ? s : [1];
@@ -348,25 +451,124 @@ export function PlayerWorkspace({
       ? `MegaPlay (${animeType === "sub" ? "Sub" : "Dub"})`
       : STREAM_SERVERS.find((s) => s.id === activeServer)?.label || activeServer;
 
-  const isMedia = session.kind === "media";
-  const mediaImdb = isMedia && /^tt\d+/i.test(session.item.id) ? session.item.id : null;
   const title = isMedia
     ? session.item.type === "series"
       ? `${session.item.name} (S${season}:E${episode})`
       : session.item.name
     : session.title;
 
-  const streamUrl = buildServerUrl(activeServer, {
+  const urlContext = {
     isTv: isMedia ? session.item.type === "series" : !animeIsMovie,
     tmdbId,
-    imdbId: isMedia ? mediaImdb : animeImdbId,
+    imdbId: resolvedImdb,
     rawId: isMedia ? session.item.id : String(session.id),
-    season: isMedia ? season : 1,
-    episode: isMedia ? episode : animeEp,
+    season: currentSeason,
+    episode: currentEpisode,
     animeId: isMedia ? undefined : session.id,
     animeEp: isMedia ? undefined : animeEp,
     animeType,
-  });
+  };
+
+  const streamUrl = buildServerUrl(activeServer, urlContext);
+
+  const selectedLangEntry: TitleLanguageEntry | null = useMemo(() => {
+    if (selectedLang === "all" || !titleLanguages) return null;
+    return titleLanguages.languages.find((l) => l.code === selectedLang) || null;
+  }, [selectedLang, titleLanguages]);
+
+  type MirrorSupportStatus = {
+    available: boolean;
+    matchKind: "audio" | "original" | "subs" | "none";
+    badgeText?: string;
+    unavailableReason?: string;
+  };
+
+  const getMirrorSupport = (
+    srvId: ServerId,
+    def?: ServerDef,
+    megaMode?: "sub" | "dub",
+  ): MirrorSupportStatus => {
+    const canBuild = Boolean(
+      buildServerUrl(srvId, {
+        ...urlContext,
+        animeType: megaMode || animeType,
+      }),
+    );
+
+    if (!canBuild) {
+      return {
+        available: false,
+        matchKind: "none",
+        unavailableReason: resolvingIds ? "Checking ID..." : "No ID match",
+      };
+    }
+
+    if (srvId === "russian" && titleLanguages?.russianProbe.checked && !titleLanguages.russianProbe.available) {
+      return {
+        available: false,
+        matchKind: "none",
+        unavailableReason: "Not in RU mirror",
+      };
+    }
+
+    if (!selectedLangEntry) {
+      if (
+        srvId === "russian" &&
+        titleLanguages?.russianProbe.checked &&
+        titleLanguages.russianProbe.available &&
+        titleLanguages.russianProbe.voices.length > 0
+      ) {
+        return {
+          available: true,
+          matchKind: "none",
+          badgeText: `${titleLanguages.russianProbe.voices.length} RU tracks`,
+        };
+      }
+      return { available: true, matchKind: "none" };
+    }
+
+    const base = selectedLangEntry.baseCode;
+
+    if (srvId === "megaplay") {
+      if (megaMode === "dub" && base === "en") {
+        return { available: true, matchKind: "audio", badgeText: "EN Dub" };
+      }
+      if (megaMode === "sub") {
+        if (selectedLangEntry.isOriginal) {
+          return { available: true, matchKind: "original", badgeText: "Original Audio" };
+        }
+        if (base === "en") {
+          return { available: true, matchKind: "subs", badgeText: "EN Subs" };
+        }
+      }
+      return { available: true, matchKind: "none" };
+    }
+
+    if (def?.dedicatedLangs?.includes(base)) {
+      if (base === "ru" && selectedLangEntry.dubVoices && selectedLangEntry.dubVoices.length > 0) {
+        return {
+          available: true,
+          matchKind: "audio",
+          badgeText: `${selectedLangEntry.dubVoices.length} RU Voices`,
+        };
+      }
+      return { available: true, matchKind: "audio", badgeText: `${selectedLangEntry.label} Audio` };
+    }
+
+    if (selectedLangEntry.isOriginal && def?.supportsOriginalAudio) {
+      return { available: true, matchKind: "original", badgeText: "Original Audio" };
+    }
+
+    if (selectedLangEntry.subtitleCount > 0 && def?.supportsMultiSub) {
+      return {
+        available: true,
+        matchKind: "subs",
+        badgeText: `${selectedLangEntry.subtitleCount} sub${selectedLangEntry.subtitleCount === 1 ? "" : "s"}`,
+      };
+    }
+
+    return { available: true, matchKind: "none" };
+  };
 
   const recommendedServers = STREAM_SERVERS.filter((s) => s.category === "recommended");
   const languageServers = STREAM_SERVERS.filter((s) => s.category === "languages");
@@ -374,6 +576,58 @@ export function PlayerWorkspace({
   const setActiveServer = isMedia ? setMovieServer : setAnimeServer;
 
   const animeLimit = session.kind === "anime" ? Math.min(session.episodes || 12, 1500) : 0;
+
+  const visibleLanguages = useMemo(() => {
+    const list = titleLanguages?.languages || [];
+    if (showAllLangs || list.length <= 12) return list;
+    const sliced = list.slice(0, 12);
+    if (selectedLangEntry && !sliced.some((l) => l.code === selectedLangEntry.code)) {
+      return [...sliced, selectedLangEntry];
+    }
+    return sliced;
+  }, [titleLanguages, showAllLangs, selectedLangEntry]);
+
+  const supportingMirrorsForSelected = useMemo(() => {
+    if (!selectedLangEntry) return [];
+    const results: Array<{
+      key: string;
+      srvId: ServerId;
+      label: string;
+      megaMode?: "sub" | "dub";
+      support: MirrorSupportStatus;
+    }> = [];
+
+    if (!isMedia) {
+      for (const mode of ["sub", "dub"] as const) {
+        const sup = getMirrorSupport("megaplay", undefined, mode);
+        if (sup.available && sup.matchKind !== "none") {
+          results.push({
+            key: `megaplay-${mode}`,
+            srvId: "megaplay",
+            label: `MegaPlay (${mode === "sub" ? "Sub" : "Dub"})`,
+            megaMode: mode,
+            support: sup,
+          });
+        }
+      }
+    }
+
+    for (const srv of STREAM_SERVERS) {
+      const sup = getMirrorSupport(srv.id, srv);
+      if (sup.available && sup.matchKind !== "none") {
+        results.push({
+          key: srv.id,
+          srvId: srv.id,
+          label: srv.label,
+          support: sup,
+        });
+      }
+    }
+
+    const order = { audio: 0, original: 1, subs: 2, none: 3 };
+    results.sort((a, b) => order[a.support.matchKind] - order[b.support.matchKind]);
+    return results;
+  }, [selectedLangEntry, isMedia, titleLanguages, resolvingIds, tmdbId, resolvedImdb, animeIsMovie]);
 
   return (
     <section ref={panelRef} className="stv-player-panel" aria-label="Video player">
@@ -436,6 +690,124 @@ export function PlayerWorkspace({
           </div>
         </div>
 
+        <div className="stv-lang-panel" aria-label="Available languages and mirror compatibility">
+          <div className="stv-lang-head">
+            <div className="stv-lang-title-wrap">
+              <span className="ms" style={{ fontSize: 18 }}>translate</span>
+              <span className="stv-lang-title">Available Languages</span>
+              {titleLanguages && titleLanguages.languages.length > 0 && (
+                <span className="stv-lang-count">
+                  {titleLanguages.languages.length} language{titleLanguages.languages.length === 1 ? "" : "s"}
+                  {titleLanguages.subtitleTotal > 0 ? ` · ${titleLanguages.subtitleTotal} subtitle files` : ""}
+                </span>
+              )}
+              {loadingLanguages && <span className="stv-lang-loading">Fetching tracks...</span>}
+            </div>
+
+            {titleLanguages && titleLanguages.languages.length > 12 && (
+              <button
+                type="button"
+                className="stv-server-toggle"
+                onClick={() => setShowAllLangs((v) => !v)}
+              >
+                <span>{showAllLangs ? "Show less" : `All ${titleLanguages.languages.length} languages`}</span>
+              </button>
+            )}
+          </div>
+
+          <div className="stv-lang-chips" role="listbox" aria-label="Filter mirrors by language">
+            <button
+              type="button"
+              role="option"
+              aria-selected={selectedLang === "all"}
+              className={`stv-lang-chip${selectedLang === "all" ? " on" : ""}`}
+              onClick={() => setSelectedLang("all")}
+            >
+              <span>All Languages</span>
+            </button>
+
+            {visibleLanguages.map((lang) => {
+              const isSelected = selectedLang === lang.code;
+              const tags: string[] = [];
+              if (lang.isOriginal) tags.push("Original");
+              if (lang.dubVoices && lang.dubVoices.length > 0) tags.push(`${lang.dubVoices.length} dub`);
+              else if (lang.hasAudioMirror && !lang.isOriginal) tags.push("Mirror Audio");
+              if (lang.subtitleCount > 0) tags.push(`${lang.subtitleCount} sub`);
+
+              return (
+                <button
+                  key={lang.code}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  className={`stv-lang-chip${isSelected ? " on" : ""}${lang.hasAudioMirror ? " has-audio" : ""}`}
+                  onClick={() => setSelectedLang(isSelected ? "all" : lang.code)}
+                  title={
+                    lang.dubVoices && lang.dubVoices.length > 0
+                      ? `${lang.label} voices: ${lang.dubVoices.slice(0, 6).join(", ")}`
+                      : lang.localizedTitle
+                        ? `${lang.label}: ${lang.localizedTitle}`
+                        : lang.label
+                  }
+                >
+                  <span>{lang.label}</span>
+                  {tags.length > 0 && <span className="stv-lang-chip-meta">{tags.join(" · ")}</span>}
+                </button>
+              );
+            })}
+          </div>
+
+          {selectedLangEntry && (
+            <div className="stv-lang-support-bar">
+              <div className="stv-lang-support-summary">
+                <strong>{selectedLangEntry.label}</strong>
+                {selectedLangEntry.localizedTitle && (
+                  <span className="stv-lang-localized">({selectedLangEntry.localizedTitle})</span>
+                )}
+                <span>·</span>
+                <span>
+                  {supportingMirrorsForSelected.length > 0
+                    ? `${supportingMirrorsForSelected.length} mirror${supportingMirrorsForSelected.length === 1 ? "" : "s"} support this:`
+                    : "No verified mirrors match this language directly."}
+                </span>
+                {selectedLangEntry.dubVoices && selectedLangEntry.dubVoices.length > 0 && (
+                  <span className="stv-lang-voices">
+                    Voices: {selectedLangEntry.dubVoices.slice(0, 4).join(", ")}
+                    {selectedLangEntry.dubVoices.length > 4 ? ` +${selectedLangEntry.dubVoices.length - 4}` : ""}
+                  </span>
+                )}
+              </div>
+
+              {supportingMirrorsForSelected.length > 0 && (
+                <div className="stv-lang-mirror-pills">
+                  {supportingMirrorsForSelected.map((m) => {
+                    const isCurrent =
+                      activeServer === m.srvId && (m.srvId !== "megaplay" || animeType === m.megaMode);
+                    return (
+                      <button
+                        key={m.key}
+                        type="button"
+                        className={`stv-mirror-pill ${m.support.matchKind}${isCurrent ? " active" : ""}`}
+                        onClick={() => {
+                          if (m.srvId === "megaplay" && m.megaMode) {
+                            setAnimeServer("megaplay");
+                            onChangeAnimeType(m.megaMode);
+                          } else {
+                            setActiveServer(m.srvId);
+                          }
+                        }}
+                      >
+                        <span>{m.label}</span>
+                        {m.support.badgeText && <small>{m.support.badgeText}</small>}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
         <div className="stv-server-sections">
           {(serverTab === "all" || serverTab === "recommended") && (
             <div className="stv-server-section">
@@ -444,43 +816,48 @@ export function PlayerWorkspace({
                 <span className="stv-server-badge good">Fast · Low Ad</span>
               </div>
               <div className="stv-server-grid">
-                {!isMedia && (
-                  <>
+                {!isMedia &&
+                  (["sub", "dub"] as const).map((mode) => {
+                    const sup = getMirrorSupport("megaplay", undefined, mode);
+                    const isCurrent = animeServer === "megaplay" && animeType === mode;
+                    const isDimmed = Boolean(selectedLangEntry && sup.matchKind === "none");
+                    return (
+                      <button
+                        key={`megaplay-${mode}`}
+                        type="button"
+                        className={`stv-srv-btn${isCurrent ? " on" : ""}${isDimmed ? " dimmed" : ""}${sup.matchKind !== "none" ? ` match-${sup.matchKind}` : ""}`}
+                        onClick={() => {
+                          setAnimeServer("megaplay");
+                          onChangeAnimeType(mode);
+                        }}
+                      >
+                        <div className="stv-srv-top">
+                          <span className="stv-srv-name">MegaPlay</span>
+                          {sup.badgeText && <span className={`stv-srv-tag ${sup.matchKind}`}>{sup.badgeText}</span>}
+                        </div>
+                        <span className="stv-srv-meta">{mode === "sub" ? "Anime Sub (JP)" : "Anime Dub (EN)"}</span>
+                      </button>
+                    );
+                  })}
+                {recommendedServers.map((srv) => {
+                  const sup = getMirrorSupport(srv.id, srv);
+                  const isDimmed = Boolean(selectedLangEntry && sup.matchKind === "none");
+                  return (
                     <button
+                      key={srv.id}
                       type="button"
-                      className={`stv-srv-btn${animeServer === "megaplay" && animeType === "sub" ? " on" : ""}`}
-                      onClick={() => {
-                        setAnimeServer("megaplay");
-                        onChangeAnimeType("sub");
-                      }}
+                      disabled={!sup.available}
+                      className={`stv-srv-btn${activeServer === srv.id ? " on" : ""}${!sup.available ? " unavailable" : ""}${isDimmed ? " dimmed" : ""}${sup.matchKind !== "none" ? ` match-${sup.matchKind}` : ""}`}
+                      onClick={() => setActiveServer(srv.id)}
                     >
-                      <span className="stv-srv-name">MegaPlay</span>
-                      <span className="stv-srv-meta">Anime Sub</span>
+                      <div className="stv-srv-top">
+                        <span className="stv-srv-name">{srv.label}</span>
+                        {sup.badgeText && <span className={`stv-srv-tag ${sup.matchKind}`}>{sup.badgeText}</span>}
+                      </div>
+                      <span className="stv-srv-meta">{sup.unavailableReason || srv.meta}</span>
                     </button>
-                    <button
-                      type="button"
-                      className={`stv-srv-btn${animeServer === "megaplay" && animeType === "dub" ? " on" : ""}`}
-                      onClick={() => {
-                        setAnimeServer("megaplay");
-                        onChangeAnimeType("dub");
-                      }}
-                    >
-                      <span className="stv-srv-name">MegaPlay</span>
-                      <span className="stv-srv-meta">Anime Dub</span>
-                    </button>
-                  </>
-                )}
-                {recommendedServers.map((srv) => (
-                  <button
-                    key={srv.id}
-                    type="button"
-                    className={`stv-srv-btn${activeServer === srv.id ? " on" : ""}`}
-                    onClick={() => setActiveServer(srv.id)}
-                  >
-                    <span className="stv-srv-name">{srv.label}</span>
-                    <span className="stv-srv-meta">{srv.meta}</span>
-                  </button>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -492,17 +869,25 @@ export function PlayerWorkspace({
                 <span className="stv-server-badge">International Audio</span>
               </div>
               <div className="stv-server-grid">
-                {languageServers.map((srv) => (
-                  <button
-                    key={srv.id}
-                    type="button"
-                    className={`stv-srv-btn${activeServer === srv.id ? " on" : ""}`}
-                    onClick={() => setActiveServer(srv.id)}
-                  >
-                    <span className="stv-srv-name">{srv.label}</span>
-                    <span className="stv-srv-meta">{srv.meta}</span>
-                  </button>
-                ))}
+                {languageServers.map((srv) => {
+                  const sup = getMirrorSupport(srv.id, srv);
+                  const isDimmed = Boolean(selectedLangEntry && sup.matchKind === "none");
+                  return (
+                    <button
+                      key={srv.id}
+                      type="button"
+                      disabled={!sup.available}
+                      className={`stv-srv-btn${activeServer === srv.id ? " on" : ""}${!sup.available ? " unavailable" : ""}${isDimmed ? " dimmed" : ""}${sup.matchKind !== "none" ? ` match-${sup.matchKind}` : ""}`}
+                      onClick={() => setActiveServer(srv.id)}
+                    >
+                      <div className="stv-srv-top">
+                        <span className="stv-srv-name">{srv.label}</span>
+                        {sup.badgeText && <span className={`stv-srv-tag ${sup.matchKind}`}>{sup.badgeText}</span>}
+                      </div>
+                      <span className="stv-srv-meta">{sup.unavailableReason || srv.meta}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -529,17 +914,25 @@ export function PlayerWorkspace({
               </div>
               {(standardExpanded || serverTab === "standard") && (
                 <div className="stv-server-grid">
-                  {standardServers.map((srv) => (
-                    <button
-                      key={srv.id}
-                      type="button"
-                      className={`stv-srv-btn${activeServer === srv.id ? " on" : ""}`}
-                      onClick={() => setActiveServer(srv.id)}
-                    >
-                      <span className="stv-srv-name">{srv.label}</span>
-                      <span className="stv-srv-meta">{srv.meta}</span>
-                    </button>
-                  ))}
+                  {standardServers.map((srv) => {
+                    const sup = getMirrorSupport(srv.id, srv);
+                    const isDimmed = Boolean(selectedLangEntry && sup.matchKind === "none");
+                    return (
+                      <button
+                        key={srv.id}
+                        type="button"
+                        disabled={!sup.available}
+                        className={`stv-srv-btn${activeServer === srv.id ? " on" : ""}${!sup.available ? " unavailable" : ""}${isDimmed ? " dimmed" : ""}${sup.matchKind !== "none" ? ` match-${sup.matchKind}` : ""}`}
+                        onClick={() => setActiveServer(srv.id)}
+                      >
+                        <div className="stv-srv-top">
+                          <span className="stv-srv-name">{srv.label}</span>
+                          {sup.badgeText && <span className={`stv-srv-tag ${sup.matchKind}`}>{sup.badgeText}</span>}
+                        </div>
+                        <span className="stv-srv-meta">{sup.unavailableReason || srv.meta}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>

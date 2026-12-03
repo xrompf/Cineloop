@@ -508,6 +508,273 @@ export async function searchCatalog(query: string): Promise<{
 const tmdbIdCache = new Map<string, number | null>();
 const animeTmdbCache = new Map<number, { tmdbId: number | null; imdbId: string | null; isMovie: boolean }>();
 
+export interface TitleLanguageEntry {
+  code: string;
+  baseCode: string;
+  label: string;
+  isOriginal: boolean;
+  subtitleCount: number;
+  localizedTitle?: string;
+  dubVoices?: string[];
+  hasAudioMirror: boolean;
+}
+
+export interface TitleLanguagesInfo {
+  originalLanguages: string[];
+  languages: TitleLanguageEntry[];
+  russianProbe: {
+    checked: boolean;
+    available: boolean;
+    voices: string[];
+  };
+  subtitleTotal: number;
+}
+
+const titleLanguagesCache = new Map<string, TitleLanguagesInfo>();
+
+const ISO3_TO_CANONICAL: Record<string, string> = {
+  eng: "en",
+  spa: "es",
+  por: "pt",
+  pob: "pt-BR",
+  fre: "fr",
+  fra: "fr",
+  rus: "ru",
+  jpn: "ja",
+  kor: "ko",
+  zho: "zh",
+  chi: "zh",
+  zhs: "zh-Hans",
+  zht: "zh-Hant",
+  deu: "de",
+  ger: "de",
+  ita: "it",
+  hin: "hi",
+  ara: "ar",
+  tur: "tr",
+  pol: "pl",
+  nld: "nl",
+  dut: "nl",
+  ukr: "uk",
+  vie: "vi",
+  tha: "th",
+  ind: "id",
+  msa: "ms",
+  may: "ms",
+  fas: "fa",
+  per: "fa",
+  heb: "he",
+  ell: "el",
+  gre: "el",
+  ces: "cs",
+  cze: "cs",
+  hun: "hu",
+  ron: "ro",
+  rum: "ro",
+  bul: "bg",
+  hrv: "hr",
+  srp: "sr",
+  swe: "sv",
+  nor: "no",
+  dan: "da",
+  fin: "fi",
+  isl: "is",
+  ice: "is",
+  cat: "ca",
+  eus: "eu",
+  baq: "eu",
+  glg: "gl",
+  tgl: "tl",
+  fil: "tl",
+  ben: "bn",
+  tel: "te",
+  tam: "ta",
+  mal: "ml",
+  urd: "ur",
+  pan: "pa",
+  mar: "mr",
+  slk: "sk",
+  slo: "sk",
+  slv: "sl",
+  est: "et",
+  lav: "lv",
+  lit: "lt",
+  mkd: "mk",
+  mac: "mk",
+  sqi: "sq",
+  alb: "sq",
+  bos: "bs",
+  bel: "be",
+  kat: "ka",
+  geo: "ka",
+  hye: "hy",
+  arm: "hy",
+  aze: "az",
+  kaz: "kk",
+  uzb: "uz",
+  mon: "mn",
+  mya: "my",
+  bur: "my",
+  khm: "km",
+  lao: "lo",
+  nep: "ne",
+  sin: "si",
+  tat: "tt",
+  afr: "af",
+  swa: "sw",
+  amh: "am",
+  kan: "kn",
+  guj: "gu",
+  epo: "eo",
+  lat: "la",
+};
+
+const LANGUAGE_NAME_TO_CODE: Record<string, string> = {
+  english: "en",
+  spanish: "es",
+  french: "fr",
+  portuguese: "pt",
+  russian: "ru",
+  japanese: "ja",
+  korean: "ko",
+  chinese: "zh",
+  mandarin: "zh",
+  cantonese: "zh-Hant",
+  german: "de",
+  italian: "it",
+  hindi: "hi",
+  arabic: "ar",
+  turkish: "tr",
+  polish: "pl",
+  dutch: "nl",
+  ukrainian: "uk",
+  vietnamese: "vi",
+  thai: "th",
+  indonesian: "id",
+  malay: "ms",
+  persian: "fa",
+  hebrew: "he",
+  greek: "el",
+  czech: "cs",
+  hungarian: "hu",
+  romanian: "ro",
+  bulgarian: "bg",
+  croatian: "hr",
+  serbian: "sr",
+  swedish: "sv",
+  norwegian: "no",
+  danish: "da",
+  finnish: "fi",
+  icelandic: "is",
+  catalan: "ca",
+  tagalog: "tl",
+  bengali: "bn",
+  tamil: "ta",
+  telugu: "te",
+  urdu: "ur",
+  slovak: "sk",
+  slovenian: "sl",
+};
+
+const COUNTRY_TO_LANG: Record<string, string> = {
+  "united states": "en",
+  "united kingdom": "en",
+  canada: "en",
+  australia: "en",
+  "new zealand": "en",
+  ireland: "en",
+  "south korea": "ko",
+  korea: "ko",
+  japan: "ja",
+  france: "fr",
+  spain: "es",
+  mexico: "es",
+  argentina: "es",
+  colombia: "es",
+  chile: "es",
+  brazil: "pt-BR",
+  portugal: "pt",
+  germany: "de",
+  austria: "de",
+  switzerland: "de",
+  italy: "it",
+  russia: "ru",
+  ukraine: "uk",
+  india: "hi",
+  china: "zh",
+  taiwan: "zh-Hant",
+  "hong kong": "zh-Hant",
+  turkey: "tr",
+  poland: "pl",
+  netherlands: "nl",
+  belgium: "fr",
+  sweden: "sv",
+  norway: "no",
+  denmark: "da",
+  finland: "fi",
+  thailand: "th",
+  vietnam: "vi",
+  indonesia: "id",
+  philippines: "tl",
+  iran: "fa",
+  israel: "he",
+  egypt: "ar",
+  "saudi arabia": "ar",
+};
+
+const CUSTOM_LANG_LABELS: Record<string, string> = {
+  "pt-BR": "Portuguese (Brazil)",
+  "zh-Hans": "Chinese (Simplified)",
+  "zh-Hant": "Chinese (Traditional)",
+};
+
+let displayNamesInstance: Intl.DisplayNames | null = null;
+function getDisplayNames(): Intl.DisplayNames | null {
+  if (displayNamesInstance) return displayNamesInstance;
+  try {
+    if (typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function") {
+      displayNamesInstance = new Intl.DisplayNames(["en"], { type: "language" });
+    }
+  } catch {}
+  return displayNamesInstance;
+}
+
+function normalizeLangCode(raw: string): string | null {
+  const cleaned = raw.trim();
+  if (!cleaned) return null;
+  const lower = cleaned.toLowerCase();
+  if (lower === "x-jat" || lower === "und" || lower === "zxx" || lower === "bd") return null;
+  if (ISO3_TO_CANONICAL[lower]) return ISO3_TO_CANONICAL[lower];
+  if (LANGUAGE_NAME_TO_CODE[lower]) return LANGUAGE_NAME_TO_CODE[lower];
+  if (lower === "pt-br" || lower === "pt_br") return "pt-BR";
+  if (lower === "zh-hans" || lower === "zh_hans" || lower === "zh-cn") return "zh-Hans";
+  if (lower === "zh-hant" || lower === "zh_hant" || lower === "zh-tw") return "zh-Hant";
+  if (lower.includes("-")) {
+    const [base] = lower.split("-");
+    if (/^[a-z]{2,3}$/.test(base)) {
+      return ISO3_TO_CANONICAL[base] || base;
+    }
+  }
+  if (/^[a-z]{2}$/.test(lower)) return lower;
+  return null;
+}
+
+function getLanguageLabel(code: string): string {
+  if (CUSTOM_LANG_LABELS[code]) return CUSTOM_LANG_LABELS[code];
+  const dn = getDisplayNames();
+  if (dn) {
+    try {
+      const name = dn.of(code);
+      if (name && name.toLowerCase() !== code.toLowerCase()) return name;
+    } catch {}
+  }
+  return code.toUpperCase();
+}
+
+function getBaseLangCode(code: string): string {
+  return code.split("-")[0].toLowerCase();
+}
+
 export async function fetchSeriesMeta(imdbId: string): Promise<{ videos: EpisodeVideo[]; tmdbId: number | null }> {
   let videos: EpisodeVideo[] = [];
   let tmdbId: number | null = null;
@@ -603,4 +870,259 @@ export async function fetchAnimeTmdbMapping(
   return empty;
 }
 
+export async function fetchTitleLanguages(opts: {
+  kind: "movie" | "series" | "anime";
+  imdbId: string | null;
+  tmdbId: number | null;
+  animeId?: number;
+  season?: number;
+  episode?: number;
+  isMovie?: boolean;
+}): Promise<TitleLanguagesInfo> {
+  const { kind, imdbId, tmdbId, animeId, season = 1, episode = 1, isMovie = false } = opts;
+  const cacheKey = `${kind}:${isMovie ? "m" : "s"}:${imdbId || ""}:${tmdbId || ""}:${animeId || ""}:${season}:${episode}`;
+  const cached = titleLanguagesCache.get(cacheKey);
+  if (cached) return cached;
 
+  const originalSet = new Set<string>();
+  const subCounts = new Map<string, number>();
+  const localizedTitles = new Map<string, string>();
+  let russianProbe = { checked: false, available: false, voices: [] as string[] };
+
+  const tasks: Promise<void>[] = [];
+
+  // 1. Original spoken language & country metadata
+  if (kind === "series" && imdbId) {
+    tasks.push(
+      (async () => {
+        try {
+          const r = await fetch(`https://api.tvmaze.com/lookup/shows?imdb=${encodeURIComponent(imdbId)}`);
+          if (r.ok) {
+            const show = await r.json();
+            if (typeof show?.language === "string") {
+              const code = normalizeLangCode(show.language);
+              if (code) originalSet.add(code);
+            }
+          }
+        } catch {}
+      })(),
+    );
+  }
+
+  if ((kind === "movie" || kind === "series") && imdbId) {
+    tasks.push(
+      (async () => {
+        try {
+          const r = await fetch(`https://v3-cinemeta.strem.io/meta/${kind}/${encodeURIComponent(imdbId)}.json`);
+          if (r.ok) {
+            const d = await r.json();
+            if (typeof d?.meta?.language === "string") {
+              for (const part of d.meta.language.split(",")) {
+                const code = normalizeLangCode(part);
+                if (code) originalSet.add(code);
+              }
+            }
+            if (originalSet.size === 0 && typeof d?.meta?.country === "string") {
+              for (const c of d.meta.country.split(",")) {
+                const lang = COUNTRY_TO_LANG[c.trim().toLowerCase()];
+                if (lang) {
+                  originalSet.add(lang);
+                  break;
+                }
+              }
+            }
+          }
+        } catch {}
+      })(),
+    );
+  }
+
+  // 2. Anime original origin + AniZip localized languages
+  if (kind === "anime" && animeId) {
+    tasks.push(
+      (async () => {
+        try {
+          const r = await fetch("https://graphql.anilist.co", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              query: "query ($id: Int) { Media(id: $id) { countryOfOrigin } }",
+              variables: { id: animeId },
+            }),
+          });
+          if (r.ok) {
+            const j = await r.json();
+            const origin = String(j?.data?.Media?.countryOfOrigin || "JP").toUpperCase();
+            if (origin === "CN" || origin === "TW") originalSet.add("zh");
+            else if (origin === "KR") originalSet.add("ko");
+            else originalSet.add("ja");
+          }
+        } catch {
+          originalSet.add("ja");
+        }
+      })(),
+    );
+
+    tasks.push(
+      (async () => {
+        try {
+          const r = await fetch(`https://api.ani.zip/mappings?anilist_id=${encodeURIComponent(animeId)}`);
+          if (r.ok) {
+            const d = await r.json();
+            const titles = d?.titles;
+            if (titles && typeof titles === "object") {
+              for (const [rawCode, titleVal] of Object.entries(titles)) {
+                if (typeof titleVal !== "string" || !titleVal.trim()) continue;
+                const norm = normalizeLangCode(rawCode);
+                if (norm && !localizedTitles.has(norm)) {
+                  localizedTitles.set(norm, titleVal.trim());
+                }
+              }
+            }
+          }
+        } catch {}
+      })(),
+    );
+  }
+
+  // 3. Real per-title/per-episode OpenSubtitles v3 tracks
+  if (imdbId) {
+    const treatAsMovie = kind === "movie" || isMovie;
+    const isSeriesLookup = !treatAsMovie && (kind === "series" || (kind === "anime" && season >= 1));
+    const osUrl = treatAsMovie
+      ? `https://opensubtitles-v3.strem.io/subtitles/movie/${encodeURIComponent(imdbId)}.json`
+      : `https://opensubtitles-v3.strem.io/subtitles/series/${encodeURIComponent(imdbId)}:${season}:${episode}.json`;
+
+    tasks.push(
+      (async () => {
+        try {
+          const r = await fetch(osUrl);
+          if (r.ok) {
+            const d = await r.json();
+            const subs: any[] = Array.isArray(d?.subtitles) ? d.subtitles : [];
+            for (const sub of subs) {
+              if (typeof sub?.lang !== "string") continue;
+              const norm = normalizeLangCode(sub.lang);
+              if (!norm) continue;
+              subCounts.set(norm, (subCounts.get(norm) || 0) + 1);
+            }
+            // For anime episode > 1 if OpenSubtitles has no episode-specific entry, also check ep 1 mappings
+            if (kind === "anime" && isSeriesLookup && subs.length === 0 && episode > 1) {
+              const rFallback = await fetch(
+                `https://opensubtitles-v3.strem.io/subtitles/series/${encodeURIComponent(imdbId)}:1:1.json`,
+              );
+              if (rFallback.ok) {
+                const d2 = await rFallback.json();
+                for (const sub of Array.isArray(d2?.subtitles) ? d2.subtitles : []) {
+                  if (typeof sub?.lang !== "string") continue;
+                  const norm = normalizeLangCode(sub.lang);
+                  if (norm) subCounts.set(norm, (subCounts.get(norm) || 0) + 1);
+                }
+              }
+            }
+          }
+        } catch {}
+      })(),
+    );
+
+    // 4. Live Russian mirror (delivembd.ws) availability & voiceover probe
+    const delivUrl = treatAsMovie
+      ? `https://api.delivembd.ws/embed/imdb/${encodeURIComponent(imdbId)}`
+      : `https://api.delivembd.ws/embed/imdb/${encodeURIComponent(imdbId)}?season=${season}&episode=${episode}`;
+
+    tasks.push(
+      (async () => {
+        try {
+          const r = await fetch(delivUrl);
+          if (r.ok) {
+            const html = await r.text();
+            const match = html.match(/audio\s*:\s*\{\s*"names"\s*:\s*(\[[^\]]*\])/i);
+            let voices: string[] = [];
+            if (match?.[1]) {
+              try {
+                const parsed = JSON.parse(match[1]);
+                if (Array.isArray(parsed)) {
+                  voices = parsed.filter((v): v is string => typeof v === "string" && v.trim().length > 0);
+                }
+              } catch {}
+            }
+            russianProbe = { checked: true, available: true, voices };
+          } else {
+            russianProbe = { checked: true, available: false, voices: [] };
+          }
+        } catch {
+          russianProbe = { checked: false, available: false, voices: [] };
+        }
+      })(),
+    );
+  }
+
+  await Promise.allSettled(tasks);
+
+  if (originalSet.size === 0 && kind === "anime") {
+    originalSet.add("ja");
+  }
+
+  const allCodes = new Set<string>([
+    ...originalSet,
+    ...subCounts.keys(),
+    ...localizedTitles.keys(),
+  ]);
+
+  if (russianProbe.available) {
+    allCodes.add("ru");
+  }
+  if (kind === "anime") {
+    allCodes.add("en");
+  }
+
+  let subtitleTotal = 0;
+  for (const count of subCounts.values()) subtitleTotal += count;
+
+  const dedicatedMirrorBases = new Set<string>();
+  if (imdbId && (!russianProbe.checked || russianProbe.available)) dedicatedMirrorBases.add("ru");
+  if (tmdbId || imdbId) dedicatedMirrorBases.add("fr");
+  if (imdbId) dedicatedMirrorBases.add("es");
+  if (tmdbId) dedicatedMirrorBases.add("pt");
+  if (kind === "anime") {
+    dedicatedMirrorBases.add("ja");
+    dedicatedMirrorBases.add("en");
+  }
+
+  const entries: TitleLanguageEntry[] = Array.from(allCodes).map((code) => {
+    const baseCode = getBaseLangCode(code);
+    const isOriginal = originalSet.has(code) || originalSet.has(baseCode);
+    const subtitleCount = subCounts.get(code) || 0;
+    const dubVoices = baseCode === "ru" && russianProbe.available ? russianProbe.voices : undefined;
+    const hasAudioMirror = isOriginal || dedicatedMirrorBases.has(baseCode);
+
+    return {
+      code,
+      baseCode,
+      label: getLanguageLabel(code),
+      isOriginal,
+      subtitleCount,
+      localizedTitle: localizedTitles.get(code),
+      dubVoices,
+      hasAudioMirror,
+    };
+  });
+
+  // Sort: Original languages first, then live-verified/dedicated mirror languages, then subtitle count desc, then alphabetical
+  entries.sort((a, b) => {
+    if (a.isOriginal !== b.isOriginal) return a.isOriginal ? -1 : 1;
+    if (a.hasAudioMirror !== b.hasAudioMirror) return a.hasAudioMirror ? -1 : 1;
+    if (a.subtitleCount !== b.subtitleCount) return b.subtitleCount - a.subtitleCount;
+    return a.label.localeCompare(b.label);
+  });
+
+  const info: TitleLanguagesInfo = {
+    originalLanguages: Array.from(originalSet),
+    languages: entries,
+    russianProbe,
+    subtitleTotal,
+  };
+
+  titleLanguagesCache.set(cacheKey, info);
+  return info;
+}
