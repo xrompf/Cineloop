@@ -4,11 +4,10 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   padding: 4px;
-  border-radius: 26px;
-  background: color-mix(in srgb, var(--surface-container-high) 46%, transparent);
-  border: 1px solid color-mix(in srgb, var(--outline-variant) 42%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-container-highest) 48%, transparent);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -22,19 +21,27 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 40px;
-  padding: 0 16px;
-  border-radius: 20px;
+  height: 38px;
+  padding: 0 15px;
+  border-radius: 999px;
   font-size: 14px;
   font-weight: 600;
   color: var(--on-surface-variant);
   text-decoration: none;
   white-space: nowrap;
-  transition: color .25s var(--ease);
+  flex-shrink: 0;
+  transition: color .2s var(--ease);
 }
 
 .nav-item:hover {
   color: var(--on-surface);
+}
+
+.nav-item:focus-visible,
+.topbar .logo:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 999px;
 }
 
 .nav-item.on {
@@ -44,7 +51,7 @@
 .nav-item-bg {
   position: absolute;
   inset: 0;
-  border-radius: 20px;
+  border-radius: 999px;
   background: var(--secondary-container);
   z-index: 0;
 }
@@ -54,7 +61,7 @@
   z-index: 1;
 }
 
-@media (min-width: 901px) {
+@media (min-width: 1100px) {
   .topbar {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
@@ -66,10 +73,28 @@
   }
 }
 
+@media (min-width: 901px) and (max-width: 1099px) {
+  .topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 8px 10px 8px 16px;
+  }
+
+  .nav-pill {
+    justify-self: center;
+    max-width: 100%;
+  }
+
+  .nav-item {
+    padding: 0 12px;
+    font-size: 13.5px;
+  }
+}
+
 @media (max-width: 900px) {
   .topbar {
-    padding: 10px 16px;
-    gap: 8px 12px;
+    padding: 8px 10px 8px 14px;
+    gap: 8px 10px;
   }
 
   .nav-pill {
@@ -77,6 +102,12 @@
     grid-row: 2;
     justify-self: stretch;
     justify-content: flex-start;
+    border-radius: 18px;
+  }
+
+  .nav-item,
+  .nav-item-bg {
+    border-radius: 14px;
   }
 
   .nav-item {
@@ -108,7 +139,7 @@
 .mornye-body {
   position: relative;
   z-index: 1;
-  min-height: calc(100vh - 81px);
+  min-height: calc(100vh - 96px);
   display: flex;
   flex-direction: column;
 }
