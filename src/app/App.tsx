@@ -346,7 +346,7 @@ export default function App() {
       gsap.to(bg, { opacity: 0, duration: 0.2, ease: "power2.out" });
       return;
     }
-    const x = btn.offsetLeft - 4;
+    const x = btn.offsetLeft - 6;
     const width = btn.offsetWidth;
     const navEl = navPillRef.current;
     if (navEl && navEl.scrollWidth > navEl.clientWidth) {
@@ -660,13 +660,13 @@ export default function App() {
     }
   };
 
-  const navItems: { id: NavView; label: string; badge?: number }[] = [
-    { id: "all", label: "Home" },
-    { id: "movie", label: "Movies" },
-    { id: "series", label: "Series" },
-    { id: "anime", label: "Anime" },
-    { id: "list", label: "List", badge: watchlist.length },
-    { id: "chat", label: "Chat" },
+  const navItems: { id: NavView; label: string; icon: string; badge?: number }[] = [
+    { id: "all", label: "Home", icon: "home" },
+    { id: "movie", label: "Movies", icon: "movie" },
+    { id: "series", label: "Series", icon: "tv" },
+    { id: "anime", label: "Anime", icon: "animation" },
+    { id: "list", label: "List", icon: "format_list_bulleted", badge: watchlist.length },
+    { id: "chat", label: "Chat", icon: "chat_bubble" },
   ];
 
   const isHomeCatalog = !playerSession && currentView === "all";
@@ -707,7 +707,16 @@ export default function App() {
       </header>
 
       <div className="mornye-body">
-        <main id="top" className="stv-shell">
+        <main id="top" className={`stv-shell${isHomeCatalog ? " is-home" : ""}`}>
+          {isHomeCatalog && (
+            <HeroBillboard
+              pool={heroPool}
+              spotlightIndex={spotlightIndex}
+              onSelectIndex={setSpotlightIndex}
+              isSaved={isSaved}
+              onToggleWatchlist={toggleWatchlist}
+            />
+          )}
           <div ref={contentWrapRef} className="wrap">
             {playerSession ? (
               <PlayerWorkspace
@@ -718,13 +727,20 @@ export default function App() {
               />
             ) : isHomeCatalog ? (
               <>
-                <HeroBillboard
-                  pool={heroPool}
-                  spotlightIndex={spotlightIndex}
-                  onSelectIndex={setSpotlightIndex}
-                  isSaved={isSaved}
-                  onToggleWatchlist={toggleWatchlist}
-                />
+                <div className="stv-domain-pill">
+                  <span className="stv-domain-mark" aria-hidden="true">
+                    <Morph shape="cookie" size={26} />
+                  </span>
+                  <div className="stv-domain-copy">
+                    <span className="stv-domain-title">The main domain is now couchloop.co.uk</span>
+                    <div className="stv-domain-links">
+                      <span>Alternative domain:</span>
+                      <a href="https://kinema.pntr.dev" target="_blank" rel="noopener noreferrer">
+                        kinema.pntr.dev
+                      </a>
+                    </div>
+                  </div>
+                </div>
 
                 <section className="stv-shelf">
                   <div className="stv-shelf-head">
@@ -1043,7 +1059,7 @@ export default function App() {
         <span
           ref={navBgRef}
           className="nav-item-bg"
-          style={{ top: 4, bottom: 4, left: 4, right: "auto", opacity: 0, pointerEvents: "none" }}
+          style={{ top: 6, bottom: 6, left: 6, right: "auto", opacity: 0, pointerEvents: "none" }}
           aria-hidden="true"
         />
         {navItems.map((item) => {
@@ -1061,11 +1077,14 @@ export default function App() {
                 switchView(item.id);
               }}
             >
-              <span className="nav-item-label" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              {typeof item.badge === "number" && item.badge > 0 && (
+                <span className="stv-nav-badge">{item.badge}</span>
+              )}
+              <span className="nav-item-label">
+                <span className="ms" aria-hidden="true">
+                  {item.icon}
+                </span>
                 <span>{item.label}</span>
-                {typeof item.badge === "number" && item.badge > 0 && (
-                  <span className="stv-nav-badge">{item.badge}</span>
-                )}
               </span>
             </a>
           );

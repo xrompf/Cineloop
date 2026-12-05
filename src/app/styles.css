@@ -116,11 +116,13 @@ a {
 }
 
 .topbar {
-  position: sticky;
+  position: fixed;
   top: 14px;
+  left: 0;
+  right: 0;
   z-index: 25;
-  width: min(1160px, calc(100% - 32px));
-  margin: 14px auto 0;
+  width: min(1240px, calc(100% - 32px));
+  margin-inline: auto;
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
@@ -134,13 +136,13 @@ a {
 .nav-dock,
 .topbar .actions {
   pointer-events: auto;
-  background: color-mix(in srgb, var(--surface-container-low) 76%, transparent);
+  background: color-mix(in srgb, var(--surface-container-low) 74%, transparent);
   backdrop-filter: blur(28px) saturate(175%);
   -webkit-backdrop-filter: blur(28px) saturate(175%);
-  border: 1px solid color-mix(in srgb, var(--outline-variant) 48%, transparent);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 46%, transparent);
   box-shadow:
-    0 14px 36px -14px rgb(0 0 0 / .26),
-    0 4px 16px -6px color-mix(in srgb, var(--primary) 16%, transparent);
+    0 14px 36px -14px rgb(0 0 0 / .28),
+    0 4px 16px -6px color-mix(in srgb, var(--primary) 14%, transparent);
   transition: background-color .3s var(--ease), border-color .3s var(--ease), box-shadow .3s var(--ease);
 }
 
@@ -1188,7 +1190,7 @@ a {
   .topbar {
     top: 10px;
     width: calc(100% - 20px);
-    margin: 10px auto 0;
+    margin-inline: auto;
     grid-template-columns: 1fr auto;
     padding: 0;
     gap: 8px;

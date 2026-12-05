@@ -22,6 +22,7 @@ export function HeroBillboard({
   const item = pool.length > 0 ? pool[spotlightIndex % pool.length] : null;
   const [imgSrc, setImgSrc] = useState("");
   const [imgHidden, setImgHidden] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
 
   const rootRef = useRef<HTMLElement>(null);
   const bgRef = useRef<HTMLImageElement>(null);
@@ -34,20 +35,33 @@ export function HeroBillboard({
   }, [item]);
 
   useEffect(() => {
+    setInfoOpen(false);
+  }, [spotlightIndex]);
+
+  useEffect(() => {
+    if (!infoOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setInfoOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [infoOpen]);
+
+  useEffect(() => {
     if (!item || prefersReducedMotion()) return;
     const ctx = gsap.context(() => {
       if (bgRef.current) {
         gsap.fromTo(
           bgRef.current,
-          { scale: 1.07, opacity: 0.35 },
-          { scale: 1, opacity: 1, duration: 0.9, ease: "power3.out" },
+          { scale: 1.06, opacity: 0.4 },
+          { scale: 1, opacity: 1, duration: 0.85, ease: "power3.out" },
         );
       }
       if (bodyRef.current) {
         gsap.fromTo(
           bodyRef.current.children,
-          { y: 18, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.54, stagger: 0.055, ease: "power3.out", clearProps: "transform" },
+          { y: 16, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.5, stagger: 0.05, ease: "power3.out", clearProps: "transform" },
         );
       }
     }, rootRef);
@@ -60,66 +74,121 @@ export function HeroBillboard({
   const saved = isSaved(item.raw.id);
 
   return (
-    <section ref={rootRef} className="stv-featured" aria-label="Featured pick">
-      {!imgHidden && imgSrc && (
-        <img
-          ref={bgRef}
-          className="stv-featured-bg"
-          src={imgSrc}
-          alt={item.title}
-          referrerPolicy="no-referrer"
-          onError={() => {
-            const fallbackPoster = safeImageUrl(item.poster);
-            if (fallbackPoster && imgSrc !== fallbackPoster) {
-              setImgSrc(fallbackPoster);
-            } else {
-              setImgHidden(true);
-            }
-          }}
-        />
-      )}
-      <div className="stv-featured-scrim" />
-      <div ref={bodyRef} className="stv-featured-body">
-        <span className="kicker">Featured spotlight</span>
-        <h1 className="stv-featured-title">{item.title}</h1>
-        <div className="stv-featured-meta">{item.meta}</div>
-        <p className="stv-featured-desc">
-          {item.summary || "Stream in HD across multiple servers with instant episode switching."}
-        </p>
-        <div className="stv-featured-actions">
-          <button type="button" className="btn filled" onClick={item.onPlay}>
-            <span className="ms fill">play_arrow</span>
-            <span>Watch now</span>
-          </button>
-          <button
-            type="button"
-            className="btn tonal"
-            onClick={() => onSelectIndex((spotlightIndex + 1) % pool.length)}
-          >
-            <span className="ms">skip_next</span>
-            <span>Next pick</span>
-          </button>
-          <button
-            type="button"
-            className="btn outlined icon-only"
-            aria-label={saved ? "Remove from list" : "Save to list"}
-            onClick={() => onToggleWatchlist(item.raw)}
-          >
-            <span className="ms">{saved ? "check" : "add"}</span>
-          </button>
-        </div>
-        <div className="stv-featured-dots">
-          {pool.map((_, i) => (
+    <>
+      <section ref={rootRef} className="stv-featured stv-featured-hero" aria-label="Featured pick">
+        {!imgHidden && imgSrc && (
+          <img
+            ref={bgRef}
+            className="stv-featured-bg"
+            src={imgSrc}
+            alt={item.title}
+            referrerPolicy="no-referrer"
+            onError={() => {
+              const fallbackPoster = safeImageUrl(item.poster);
+              if (fallbackPoster && imgSrc !== fallbackPoster) {
+                setImgSrc(fallbackPoster);
+              } else {
+                setImgHidden(true);
+              }
+            }}
+          />
+        )}
+        <div className="stv-featured-scrim" />
+        <div ref={bodyRef} className="stv-featured-body">
+          <h1 className="stv-featured-title">{item.title}</h1>
+          <div className="stv-featured-meta">{item.meta}</div>
+          <p className="stv-featured-desc">
+            {item.summary || "Stream in HD across multiple servers with instant episode and language switching."}
+          </p>
+          <div className="stv-featured-actions">
+            <button type="button" className="stv-hero-play" onClick={item.onPlay}>
+              <span className="ms fill">play_arrow</span>
+              <span>Play</span>
+            </button>
+            <button type="button" className="stv-hero-info" onClick={() => setInfoOpen(true)}>
+              <span className="ms">info</span>
+              <span>More info</span>
+            </button>
             <button
-              key={i}
               type="button"
-              className={`stv-featured-dot${i === spotlightIndex % pool.length ? " active" : ""}`}
-              aria-label={`Spotlight ${i + 1}`}
-              onClick={() => onSelectIndex(i)}
-            />
-          ))}
+              className={`stv-hero-add${saved ? " saved" : ""}`}
+              aria-label={saved ? "Remove from list" : "Save to list"}
+              title={saved ? "Saved to list" : "Add to list"}
+              onClick={() => onToggleWatchlist(item.raw)}
+            >
+              <span className="ms">{saved ? "check" : "add"}</span>
+            </button>
+          </div>
+          <div className="stv-featured-dots" role="tablist" aria-label="Featured slides">
+            {pool.slice(0, 5).map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                className={`stv-featured-dot${i === spotlightIndex % Math.min(pool.length, 5) ? " active" : ""}`}
+                aria-label={`Spotlight ${i + 1}`}
+                onClick={() => onSelectIndex(i)}
+              />
+            ))}
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      {infoOpen && (
+        <div className="scrim" role="dialog" aria-modal="true" aria-label={item.title} onClick={() => setInfoOpen(false)}>
+          <div className="dialog stv-hero-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="stv-hero-modal-head">
+              <div>
+                <span className="kicker">Featured title</span>
+                <h2>{item.title}</h2>
+                <div className="stv-hero-modal-meta">{item.meta}</div>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Close"
+                onClick={() => setInfoOpen(false)}
+              >
+                <span className="ms">close</span>
+              </button>
+            </div>
+            <p className="stv-hero-modal-desc">
+              {item.summary || "Stream in HD across multiple servers with instant episode and multi-language subtitle support."}
+            </p>
+            <div className="stv-hero-modal-actions">
+              <button
+                type="button"
+                className="btn filled"
+                onClick={() => {
+                  setInfoOpen(false);
+                  item.onPlay();
+                }}
+              >
+                <span className="ms fill">play_arrow</span>
+                <span>Watch now</span>
+              </button>
+              <button
+                type="button"
+                className="btn tonal"
+                onClick={() => onToggleWatchlist(item.raw)}
+              >
+                <span className="ms">{saved ? "check" : "add"}</span>
+                <span>{saved ? "Saved to list" : "Add to list"}</span>
+              </button>
+              <button
+                type="button"
+                className="btn outlined"
+                onClick={() => {
+                  onSelectIndex((spotlightIndex + 1) % Math.min(pool.length, 5));
+                  setInfoOpen(false);
+                }}
+              >
+                <span className="ms">skip_next</span>
+                <span>Next spotlight</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

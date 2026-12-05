@@ -20,7 +20,11 @@
 }
 
 .stv-shell {
-  padding: 28px 0 56px;
+  padding: 82px 0 56px;
+}
+
+.stv-shell.is-home {
+  padding-top: 0;
 }
 
 /* Expandable Search Pill Bar inside xrompf topbar */
@@ -42,33 +46,35 @@
 }
 
 .stv-nav-badge {
+  position: absolute;
+  top: 4px;
+  right: 8px;
   display: inline-grid;
   place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
   border-radius: 999px;
   background: var(--primary);
   color: var(--on-primary);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
-/* Featured Spotlight Card (xrompf M3 Expressive frosted frame) */
+/* Full-Bleed Centered Cinematic Hero Spotlight */
 .stv-featured {
   position: relative;
-  border-radius: 28px;
   overflow: hidden;
-  min-height: 400px;
-  margin-bottom: 36px;
-  background: color-mix(in srgb, var(--surface-container-low) 52%, transparent);
-  backdrop-filter: blur(24px) saturate(150%);
-  -webkit-backdrop-filter: blur(24px) saturate(150%);
-  border: 1px solid color-mix(in srgb, var(--outline-variant) 48%, transparent);
-  box-shadow: 0 24px 60px -32px color-mix(in srgb, var(--primary) 30%, transparent);
+  min-height: clamp(500px, 74vh, 660px);
+  margin-bottom: 18px;
+  padding: 96px 24px 34px;
+  background: #090b10;
   display: flex;
   align-items: flex-end;
+  justify-content: center;
+  text-align: center;
 }
 
 .stv-featured-bg {
@@ -77,7 +83,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 22%;
+  object-position: center 20%;
 }
 
 .stv-featured-scrim {
@@ -85,50 +91,53 @@
   inset: 0;
   background:
     linear-gradient(
-      to right,
-      color-mix(in srgb, var(--surface) 94%, transparent) 0%,
-      color-mix(in srgb, var(--surface) 64%, transparent) 48%,
-      color-mix(in srgb, var(--surface) 14%, transparent) 100%
+      to bottom,
+      rgba(7, 9, 13, 0.56) 0%,
+      rgba(7, 9, 13, 0.14) 30%,
+      rgba(7, 9, 13, 0.45) 58%,
+      rgba(7, 9, 13, 0.86) 82%,
+      var(--surface) 100%
     ),
-    linear-gradient(
-      to top,
-      color-mix(in srgb, var(--surface) 96%, transparent) 0%,
-      color-mix(in srgb, var(--surface) 58%, transparent) 38%,
-      transparent 75%
-    );
+    radial-gradient(ellipse at center 66%, rgba(7, 9, 13, 0.48) 0%, transparent 72%);
 }
 
 .stv-featured-body {
   position: relative;
   z-index: 2;
   width: 100%;
-  padding: 36px 36px 28px;
-  max-width: 640px;
+  max-width: 680px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #ffffff;
 }
 
 .stv-featured-title {
-  margin: 6px 0 0;
-  font-size: clamp(28px, 4vw, 44px);
-  line-height: 1.06;
-  letter-spacing: -0.024em;
-  font-weight: 700;
-  color: var(--on-surface);
+  margin: 0;
+  font-size: clamp(32px, 5vw, 56px);
+  line-height: 1.04;
+  letter-spacing: -0.028em;
+  font-weight: 800;
+  color: #ffffff;
   text-wrap: balance;
+  text-shadow: 0 6px 26px rgba(0, 0, 0, 0.65);
 }
 
 .stv-featured-meta {
-  margin-top: 10px;
-  font-size: 13px;
+  margin-top: 12px;
+  font-size: 13.5px;
   font-weight: 600;
-  color: var(--primary);
+  color: rgba(255, 255, 255, 0.92);
   font-variant-numeric: tabular-nums;
 }
 
 .stv-featured-desc {
-  margin: 10px 0 0;
-  font-size: 15px;
+  margin: 10px auto 0;
+  max-width: 560px;
+  font-size: 14.5px;
   line-height: 1.5;
-  color: var(--on-surface-variant);
+  color: rgba(255, 255, 255, 0.8);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -136,31 +145,196 @@
 }
 
 .stv-featured-actions {
-  margin-top: 20px;
+  margin-top: 22px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 10px;
 }
 
+.stv-hero-play,
+.stv-hero-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 44px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 0.18s var(--ease), background-color 0.2s var(--ease), opacity 0.2s var(--ease);
+}
+
+.stv-hero-play {
+  padding: 0 24px 0 18px;
+  background: #ffffff;
+  color: #0e1013;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.45);
+}
+
+.stv-hero-play:hover {
+  transform: translateY(-1px);
+  background: #f2f4f7;
+}
+
+.stv-hero-info {
+  padding: 0 20px 0 16px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.stv-hero-info:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.stv-hero-add {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  transition: transform 0.18s var(--ease), background-color 0.2s var(--ease);
+}
+
+.stv-hero-add:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.stv-hero-add.saved {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: transparent;
+}
+
 .stv-featured-dots {
-  margin-top: 18px;
+  margin-top: 22px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 8px;
 }
 
 .stv-featured-dot {
-  width: 20px;
+  width: 26px;
   height: 4px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--on-surface) 24%, transparent);
+  background: rgba(255, 255, 255, 0.34);
   transition: width .25s var(--ease), background-color .25s var(--ease);
 }
 
 .stv-featured-dot.active {
   width: 36px;
-  background: var(--primary);
+  background: #ffffff;
+}
+
+/* Hero More Info Modal */
+.stv-hero-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stv-hero-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stv-hero-modal-head h2 {
+  margin: 4px 0 0;
+  font-size: 24px;
+  line-height: 1.15;
+  font-weight: 700;
+}
+
+.stv-hero-modal-meta {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.stv-hero-modal-desc {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--on-surface-variant);
+}
+
+.stv-hero-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+/* Domain Bookmark Pill below Hero */
+.stv-domain-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  max-width: 580px;
+  margin: 6px auto 34px;
+  padding: 14px 24px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-container-low) 78%, transparent);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 42%, transparent);
+  box-shadow: 0 14px 34px -20px rgb(0 0 0 / 0.38);
+}
+
+.stv-domain-mark {
+  display: grid;
+  place-items: center;
+  color: var(--primary);
+  flex: none;
+}
+
+.stv-domain-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: center;
+}
+
+.stv-domain-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--on-surface);
+}
+
+.stv-domain-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 13px;
+  color: var(--on-surface-variant);
+}
+
+.stv-domain-links a {
+  color: var(--on-surface);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.stv-domain-links a:hover {
+  color: var(--primary);
 }
 
 /* Section Headers */
@@ -948,11 +1122,20 @@
 }
 
 @media (max-width: 720px) {
+  .stv-shell {
+    padding: 72px 0 48px;
+  }
   .stv-featured {
-    min-height: 340px;
+    min-height: clamp(460px, 70vh, 560px);
+    padding: 84px 18px 26px;
   }
   .stv-featured-body {
-    padding: 24px 20px 20px;
+    padding: 0;
+  }
+  .stv-domain-pill {
+    border-radius: 28px;
+    padding: 14px 18px;
+    margin: 2px auto 28px;
   }
   .stv-slot {
     width: 140px;
