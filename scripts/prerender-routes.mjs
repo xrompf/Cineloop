@@ -6,7 +6,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = join(root, "dist");
 const baseHtml = readFileSync(join(distDir, "index.html"), "utf8");
 
-const BASE_ORIGIN = "https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app";
+const BASE_ORIGIN = "https://couchloop.co.uk";
 
 const ROUTES = [
   {

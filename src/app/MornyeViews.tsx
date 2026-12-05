@@ -71,7 +71,7 @@ export function MornyeFooter({ onNavigate }: { onNavigate: (path: string) => voi
               </li>
               <li>
                 <a href="/community-chat" onClick={(e) => handleLink(e, "/community-chat")}>
-                  Community Chat
+                  Chat
                 </a>
               </li>
               <li>

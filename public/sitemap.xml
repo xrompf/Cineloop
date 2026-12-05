@@ -1,82 +1,98 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/</loc>
+    <loc>https://couchloop.co.uk/</loc>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/movies</loc>
+    <loc>https://couchloop.co.uk/movies</loc>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/series</loc>
+    <loc>https://couchloop.co.uk/series</loc>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/anime</loc>
+    <loc>https://couchloop.co.uk/anime</loc>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/best-free-movies-2026</loc>
+    <loc>https://couchloop.co.uk/best-free-movies-2026</loc>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/free-movies-in-english</loc>
+    <loc>https://couchloop.co.uk/free-movies-in-english</loc>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/free-anime-malayalam</loc>
+    <loc>https://couchloop.co.uk/free-anime-malayalam</loc>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/watch-anime-sub-dub</loc>
+    <loc>https://couchloop.co.uk/watch-anime-sub-dub</loc>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/free-tv-series-online</loc>
+    <loc>https://couchloop.co.uk/free-tv-series-online</loc>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/hindi-dubbed-movies</loc>
+    <loc>https://couchloop.co.uk/hindi-dubbed-movies</loc>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/community-chat</loc>
+    <loc>https://couchloop.co.uk/community-chat</loc>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>hourly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/list</loc>
+    <loc>https://couchloop.co.uk/list</loc>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/search</loc>
+    <loc>https://couchloop.co.uk/search</loc>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/dmca</loc>
+    <loc>https://couchloop.co.uk/dmca</loc>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/terms</loc>
+    <loc>https://couchloop.co.uk/terms</loc>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>
   <url>
-    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/privacy</loc>
+    <loc>https://couchloop.co.uk/privacy</loc>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>

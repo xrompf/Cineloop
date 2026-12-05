@@ -270,7 +270,8 @@ export default function App() {
 
     document.title = pageTitle;
 
-    const canonicalUrl = `${window.location.origin}${resolvedPath}`;
+    const siteOrigin = "https://couchloop.co.uk";
+    const canonicalUrl = `${siteOrigin}${resolvedPath}`;
     let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement("link");
@@ -299,9 +300,9 @@ export default function App() {
 
     const breadcrumbItems =
       resolvedPath === "/"
-        ? [{ "@type": "ListItem", position: 1, name: "Home", item: `${window.location.origin}/` }]
+        ? [{ "@type": "ListItem", position: 1, name: "Home", item: `${siteOrigin}/` }]
         : [
-            { "@type": "ListItem", position: 1, name: "Home", item: `${window.location.origin}/` },
+            { "@type": "ListItem", position: 1, name: "Home", item: `${siteOrigin}/` },
             { "@type": "ListItem", position: 2, name: breadcrumbLabel, item: canonicalUrl },
           ];
     let ldScript = document.getElementById("couchloop-breadcrumb-ld") as HTMLScriptElement | null;
@@ -665,7 +666,7 @@ export default function App() {
     { id: "series", label: "Series" },
     { id: "anime", label: "Anime" },
     { id: "list", label: "List", badge: watchlist.length },
-    { id: "chat", label: "Community Chat" },
+    { id: "chat", label: "Chat" },
   ];
 
   const isHomeCatalog = !playerSession && currentView === "all";

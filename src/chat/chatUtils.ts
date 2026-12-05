@@ -201,7 +201,7 @@ export function getAuthRedirectUrl(): string {
     if (saved && !/localhost|127\.0\.0\.1/.test(saved)) {
       origin = saved.replace(/\/$/, "");
     } else {
-      origin = "https://ais-dev-4g2c2pu73xxjkeoqrdpza3-1001155575646.europe-west2.run.app";
+      origin = "https://couchloop.co.uk";
     }
   }
   return origin.replace(/\/$/, "");
