@@ -3,17 +3,29 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { prefersReducedMotion } from "../../app/ui";
 import {
   ANIME_GENRES,
+  ANIME_PLATFORMS,
   fetchAnimePage,
   fetchMediaPage,
+  fetchPlatformAnime,
+  fetchPlatformMovies,
+  fetchPlatformSeries,
+  getInitialPlatformAnime,
+  getInitialPlatformMovies,
+  getInitialPlatformSeries,
   MOVIE_GENRES,
+  MOVIE_PLATFORMS,
   MOVIE_YEARS,
   SERIES_GENRES,
   SERIES_YEARS,
+  STREAMING_PLATFORMS,
+  type AnimePlatformId,
   type AnimeSort,
   type CinemetaSort,
+  type StreamingPlatformId,
 } from "../catalog";
 import type { AnimeItem, MediaItem, WatchlistItem } from "../types";
 import { PosterCard, type CatalogCardItem } from "./MediaCard";
+import { PlatformDropdown, type PlatformOptionItem, type PlatformPickerValue } from "./StreamingNetworkShelf";
 
 interface CatalogBrowserProps {
   mode: "movie" | "series" | "anime";
@@ -69,6 +81,8 @@ export function CatalogBrowser({
   const [animeSort, setAnimeSort] = useState<AnimeSort>("POPULARITY_DESC");
   const [genre, setGenre] = useState<string>("All");
   const [year, setYear] = useState<string>("2025");
+  const [platformFilter, setPlatformFilter] = useState<PlatformPickerValue>("all");
+  const [platformMenuOpen, setPlatformMenuOpen] = useState(false);
 
   const [items, setItems] = useState<CatalogCardItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -79,6 +93,15 @@ export function CatalogBrowser({
   const gridRef = useRef<HTMLDivElement>(null);
   const topAnchorRef = useRef<HTMLElement>(null);
 
+  const platformOptions: PlatformOptionItem[] = useMemo(() => {
+    const base: PlatformOptionItem[] = [{ id: "all", name: "All platforms" }];
+    if (mode === "anime") {
+      return [...base, ...ANIME_PLATFORMS.map((p) => ({ id: p.id, name: p.name }))];
+    }
+    const list = mode === "movie" ? MOVIE_PLATFORMS : STREAMING_PLATFORMS;
+    return [...base, ...list.map((p) => ({ id: p.id, name: p.name }))];
+  }, [mode]);
+
   // Reset to page 1 and default filters when switching between Movies / Series / Anime tabs
   useEffect(() => {
     setPage(1);
@@ -86,6 +109,7 @@ export function CatalogBrowser({
     setGenre("All");
     setMediaSort("top");
     setAnimeSort("POPULARITY_DESC");
+    setPlatformFilter("all");
     setLastPage(null);
     setTotalCount(null);
   }, [mode]);
@@ -96,9 +120,43 @@ export function CatalogBrowser({
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
 
     const run = async () => {
+      if (platformFilter !== "all") {
+        setLastPage(1);
+        setHasNextPage(false);
+        if (mode === "anime") {
+          const initial = getInitialPlatformAnime(platformFilter as AnimePlatformId);
+          setItems(initial);
+          setTotalCount(initial.length);
+          setLoading(false);
+          const hydrated = await fetchPlatformAnime(platformFilter as AnimePlatformId);
+          if (cancelled) return;
+          setItems(hydrated);
+          setTotalCount(hydrated.length);
+        } else if (mode === "movie") {
+          const initial = getInitialPlatformMovies(platformFilter as StreamingPlatformId);
+          setItems(initial);
+          setTotalCount(initial.length);
+          setLoading(false);
+          const hydrated = await fetchPlatformMovies(platformFilter as StreamingPlatformId);
+          if (cancelled) return;
+          setItems(hydrated);
+          setTotalCount(hydrated.length);
+        } else {
+          const initial = getInitialPlatformSeries(platformFilter as StreamingPlatformId);
+          setItems(initial);
+          setTotalCount(initial.length);
+          setLoading(false);
+          const hydrated = await fetchPlatformSeries(platformFilter as StreamingPlatformId);
+          if (cancelled) return;
+          setItems(hydrated);
+          setTotalCount(hydrated.length);
+        }
+        return;
+      }
+
+      setLoading(true);
       if (mode === "anime") {
         const res = await fetchAnimePage({ page, sort: animeSort, genre });
         if (cancelled) return;
@@ -127,7 +185,7 @@ export function CatalogBrowser({
     return () => {
       cancelled = true;
     };
-  }, [mode, page, mediaSort, animeSort, genre, year]);
+  }, [mode, page, mediaSort, animeSort, genre, year, platformFilter]);
 
   // GSAP stagger reveal on grid posters when page loads
   useEffect(() => {
@@ -301,45 +359,56 @@ export function CatalogBrowser({
     </nav>
   );
 
-  const headingLabel = mode === "movie" ? "movies" : mode === "series" ? "TV series" : "anime";
+  const headingLabel = mode === "movie" ? "Movies" : mode === "series" ? "Series" : "Anime";
   const pageStatus =
-    lastPage !== null
-      ? `Page ${page} of ${lastPage.toLocaleString()}${totalCount ? ` · ${totalCount.toLocaleString()} titles` : ""}`
-      : `Page ${page} · ${items.length} titles shown`;
+    platformFilter !== "all"
+      ? `${items.length} curated picks`
+      : lastPage !== null
+        ? `Page ${page} of ${lastPage.toLocaleString()}${totalCount ? ` · ${totalCount.toLocaleString()} titles` : ""}`
+        : `Page ${page} · ${items.length} titles shown`;
 
   return (
-    <section ref={topAnchorRef} className="stv-shelf">
+    <section ref={topAnchorRef} className={`stv-shelf stv-platform-shelf${platformMenuOpen ? " menu-open" : ""}`}>
       <div className="stv-shelf-head">
-        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-          <h2>
-            <em>All</em> {headingLabel}
-          </h2>
+        <div className="stv-platform-picker">
+          <h2>{headingLabel} on</h2>
+          <PlatformDropdown
+            value={platformFilter}
+            options={platformOptions}
+            ariaLabel={`Filter ${headingLabel} by platform`}
+            onChange={(next) => {
+              setPlatformFilter(next);
+              setPage(1);
+            }}
+            onOpenChange={setPlatformMenuOpen}
+          />
           <span className="stv-page-pill">{pageStatus}</span>
         </div>
 
         <div className="stv-browser-sorts">
           {mode === "anime" ? (
             <>
-              {(
-                [
-                  ["POPULARITY_DESC", "Popular"],
-                  ["SCORE_DESC", "Top Rated"],
-                  ["TRENDING_DESC", "Trending"],
-                  ["START_DATE_DESC", "Newest"],
-                ] as [AnimeSort, string][]
-              ).map(([s, label]) => (
-                <button
-                  key={s}
-                  type="button"
-                  className={`filter-chip${animeSort === s ? " on" : ""}`}
-                  onClick={() => {
-                    setAnimeSort(s);
-                    setPage(1);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
+              {platformFilter === "all" &&
+                (
+                  [
+                    ["POPULARITY_DESC", "Popular"],
+                    ["SCORE_DESC", "Top Rated"],
+                    ["TRENDING_DESC", "Trending"],
+                    ["START_DATE_DESC", "Newest"],
+                  ] as [AnimeSort, string][]
+                ).map(([s, label]) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className={`filter-chip${animeSort === s ? " on" : ""}`}
+                    onClick={() => {
+                      setAnimeSort(s);
+                      setPage(1);
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
               <button
                 type="button"
                 className={`filter-chip${animeType === "sub" ? " on" : ""}`}
@@ -356,50 +425,52 @@ export function CatalogBrowser({
               </button>
             </>
           ) : (
-            <>
-              {(
-                [
-                  ["top", "Popular"],
-                  ["imdbRating", "Top Rated"],
-                  ["year", "By Year"],
-                ] as [CinemetaSort, string][]
-              ).map(([s, label]) => (
-                <button
-                  key={s}
-                  type="button"
-                  className={`filter-chip${mediaSort === s ? " on" : ""}`}
-                  onClick={() => {
-                    setMediaSort(s);
-                    setPage(1);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-              {mediaSort === "year" && (
-                <select
-                  className="stv-year-select"
-                  value={year}
-                  onChange={(e) => {
-                    setYear(e.target.value);
-                    setPage(1);
-                  }}
-                  aria-label="Release year"
-                >
-                  {years.map((y) => (
-                    <option key={y} value={y}>
-                      {y}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </>
+            platformFilter === "all" && (
+              <>
+                {(
+                  [
+                    ["top", "Popular"],
+                    ["imdbRating", "Top Rated"],
+                    ["year", "By Year"],
+                  ] as [CinemetaSort, string][]
+                ).map(([s, label]) => (
+                  <button
+                    key={s}
+                    type="button"
+                    className={`filter-chip${mediaSort === s ? " on" : ""}`}
+                    onClick={() => {
+                      setMediaSort(s);
+                      setPage(1);
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+                {mediaSort === "year" && (
+                  <select
+                    className="stv-year-select"
+                    value={year}
+                    onChange={(e) => {
+                      setYear(e.target.value);
+                      setPage(1);
+                    }}
+                    aria-label="Release year"
+                  >
+                    {years.map((y) => (
+                      <option key={y} value={y}>
+                        {y}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </>
+            )
           )}
         </div>
       </div>
 
-      {/* Genre Strip (shown when not browsing Cinemeta year-specific catalog) */}
-      {(mode === "anime" || mediaSort !== "year") && (
+      {/* Genre Strip (shown when browsing the full catalog) */}
+      {platformFilter === "all" && (mode === "anime" || mediaSort !== "year") && (
         <div className="stv-genre-strip" role="region" aria-label="Filter by genre">
           {genres.map((g) => (
             <button
@@ -417,7 +488,7 @@ export function CatalogBrowser({
         </div>
       )}
 
-      {renderPagination("top")}
+      {platformFilter === "all" && renderPagination("top")}
 
       {loading ? (
         <div className="stv-empty">
@@ -442,7 +513,7 @@ export function CatalogBrowser({
         </div>
       )}
 
-      {renderPagination("bottom")}
+      {platformFilter === "all" && renderPagination("bottom")}
     </section>
   );
 }

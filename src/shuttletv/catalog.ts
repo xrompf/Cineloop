@@ -1126,3 +1126,527 @@ export async function fetchTitleLanguages(opts: {
   titleLanguagesCache.set(cacheKey, info);
   return info;
 }
+
+export type StreamingPlatformId =
+  | "netflix"
+  | "prime"
+  | "disney"
+  | "max"
+  | "hulu"
+  | "apple"
+  | "paramount";
+
+export interface StreamingPlatformDef {
+  id: StreamingPlatformId;
+  name: string;
+  accent: string;
+  seeds: Partial<MediaItem>[];
+}
+
+export const STREAMING_PLATFORMS: StreamingPlatformDef[] = [
+  {
+    id: "netflix",
+    name: "Netflix",
+    accent: "#E50914",
+    seeds: [
+      { id: "tt0413573", name: "Grey's Anatomy", year: "2005", genres: ["Drama", "Romance"] },
+      { id: "tt0903747", name: "Breaking Bad", year: "2008", genres: ["Crime", "Drama"] },
+      { id: "tt4574334", name: "Stranger Things", year: "2016", genres: ["Sci-Fi", "Drama"] },
+      { id: "tt13443470", name: "Wednesday", year: "2022", genres: ["Comedy", "Mystery"] },
+      { id: "tt10919420", name: "Squid Game", year: "2021", genres: ["Action", "Drama"] },
+      { id: "tt3032476", name: "Better Call Saul", year: "2015", genres: ["Crime", "Drama"] },
+      { id: "tt5753856", name: "Dark", year: "2017", genres: ["Sci-Fi", "Mystery"] },
+      { id: "tt2085059", name: "Black Mirror", year: "2011", genres: ["Sci-Fi", "Thriller"] },
+      { id: "tt11126994", name: "Arcane", year: "2021", genres: ["Animation", "Action"] },
+      { id: "tt6468322", name: "Money Heist", year: "2017", genres: ["Action", "Crime"] },
+    ],
+  },
+  {
+    id: "prime",
+    name: "Prime Video",
+    accent: "#00A8E1",
+    seeds: [
+      { id: "tt12637874", name: "Fallout", year: "2024", genres: ["Sci-Fi", "Action"] },
+      { id: "tt1190634", name: "The Boys", year: "2019", genres: ["Action", "Comedy"] },
+      { id: "tt6741278", name: "Invincible", year: "2021", genres: ["Animation", "Action"] },
+      { id: "tt9288030", name: "Reacher", year: "2022", genres: ["Action", "Crime"] },
+      { id: "tt7631058", name: "The Lord of the Rings: The Rings of Power", year: "2022", genres: ["Fantasy", "Adventure"] },
+      { id: "tt4158110", name: "Mr. Robot", year: "2015", genres: ["Crime", "Drama"] },
+      { id: "tt5687612", name: "Fleabag", year: "2016", genres: ["Comedy", "Drama"] },
+      { id: "tt5788792", name: "The Marvelous Mrs. Maisel", year: "2017", genres: ["Comedy", "Drama"] },
+      { id: "tt1312171", name: "Gen V", year: "2023", genres: ["Action", "Sci-Fi"] },
+      { id: "tt3230854", name: "The Expanse", year: "2015", genres: ["Sci-Fi", "Drama"] },
+    ],
+  },
+  {
+    id: "disney",
+    name: "Disney+",
+    accent: "#1177E6",
+    seeds: [
+      { id: "tt8111088", name: "The Mandalorian", year: "2019", genres: ["Action", "Sci-Fi"] },
+      { id: "tt9253284", name: "Andor", year: "2022", genres: ["Sci-Fi", "Drama"] },
+      { id: "tt9140554", name: "Loki", year: "2021", genres: ["Sci-Fi", "Adventure"] },
+      { id: "tt16026746", name: "X-Men '97", year: "2024", genres: ["Animation", "Action"] },
+      { id: "tt9140560", name: "WandaVision", year: "2021", genres: ["Drama", "Sci-Fi"] },
+      { id: "tt13622776", name: "Ahsoka", year: "2023", genres: ["Action", "Sci-Fi"] },
+      { id: "tt12324366", name: "Percy Jackson and the Olympians", year: "2023", genres: ["Adventure", "Fantasy"] },
+      { id: "tt10234724", name: "Moon Knight", year: "2022", genres: ["Action", "Fantasy"] },
+      { id: "tt13157618", name: "Daredevil: Born Again", year: "2025", genres: ["Action", "Crime"] },
+      { id: "tt0436992", name: "Doctor Who", year: "2005", genres: ["Sci-Fi", "Adventure"] },
+    ],
+  },
+  {
+    id: "max",
+    name: "Max",
+    accent: "#0057FF",
+    seeds: [
+      { id: "tt3581920", name: "The Last of Us", year: "2023", genres: ["Drama", "Action"] },
+      { id: "tt0944947", name: "Game of Thrones", year: "2011", genres: ["Drama", "Fantasy"] },
+      { id: "tt11198330", name: "House of the Dragon", year: "2022", genres: ["Drama", "Fantasy"] },
+      { id: "tt7660850", name: "Succession", year: "2018", genres: ["Drama", "Comedy"] },
+      { id: "tt7366338", name: "Chernobyl", year: "2019", genres: ["Drama", "History"] },
+      { id: "tt0141842", name: "The Sopranos", year: "1999", genres: ["Crime", "Drama"] },
+      { id: "tt2356777", name: "True Detective", year: "2014", genres: ["Crime", "Mystery"] },
+      { id: "tt13406094", name: "The White Lotus", year: "2021", genres: ["Comedy", "Drama"] },
+      { id: "tt8772296", name: "Euphoria", year: "2019", genres: ["Drama"] },
+      { id: "tt15435876", name: "The Penguin", year: "2024", genres: ["Crime", "Drama"] },
+    ],
+  },
+  {
+    id: "hulu",
+    name: "Hulu",
+    accent: "#1CE783",
+    seeds: [
+      { id: "tt14452776", name: "The Bear", year: "2022", genres: ["Comedy", "Drama"] },
+      { id: "tt2788316", name: "Shōgun", year: "2024", genres: ["Drama", "History"] },
+      { id: "tt12851524", name: "Only Murders in the Building", year: "2021", genres: ["Comedy", "Mystery"] },
+      { id: "tt5834204", name: "The Handmaid's Tale", year: "2017", genres: ["Drama", "Sci-Fi"] },
+      { id: "tt2802850", name: "Fargo", year: "2014", genres: ["Crime", "Drama"] },
+      { id: "tt13623580", name: "Reservation Dogs", year: "2021", genres: ["Comedy", "Crime"] },
+      { id: "tt9174558", name: "Dopesick", year: "2021", genres: ["Drama"] },
+      { id: "tt9059760", name: "Normal People", year: "2020", genres: ["Drama", "Romance"] },
+      { id: "tt13210838", name: "Paradise", year: "2025", genres: ["Drama", "Thriller"] },
+      { id: "tt11173006", name: "Solar Opposites", year: "2020", genres: ["Animation", "Comedy"] },
+    ],
+  },
+  {
+    id: "apple",
+    name: "Apple TV+",
+    accent: "#8E8E93",
+    seeds: [
+      { id: "tt11280740", name: "Severance", year: "2022", genres: ["Sci-Fi", "Thriller"] },
+      { id: "tt10986410", name: "Ted Lasso", year: "2020", genres: ["Comedy", "Sport"] },
+      { id: "tt14688458", name: "Silo", year: "2023", genres: ["Sci-Fi", "Drama"] },
+      { id: "tt5875444", name: "Slow Horses", year: "2022", genres: ["Thriller", "Drama"] },
+      { id: "tt7772588", name: "For All Mankind", year: "2019", genres: ["Sci-Fi", "Drama"] },
+      { id: "tt0804484", name: "Foundation", year: "2021", genres: ["Sci-Fi", "Drama"] },
+      { id: "tt15677150", name: "Shrinking", year: "2023", genres: ["Comedy", "Drama"] },
+      { id: "tt7203552", name: "The Morning Show", year: "2019", genres: ["Drama"] },
+      { id: "tt17677860", name: "Presumed Innocent", year: "2024", genres: ["Crime", "Mystery"] },
+      { id: "tt19231492", name: "Dark Matter", year: "2024", genres: ["Sci-Fi", "Thriller"] },
+    ],
+  },
+  {
+    id: "paramount",
+    name: "Paramount+",
+    accent: "#0064FF",
+    seeds: [
+      { id: "tt4236770", name: "Yellowstone", year: "2018", genres: ["Drama", "Western"] },
+      { id: "tt13991232", name: "1883", year: "2021", genres: ["Drama", "Western"] },
+      { id: "tt16358384", name: "Tulsa King", year: "2022", genres: ["Crime", "Drama"] },
+      { id: "tt12327578", name: "Star Trek: Strange New Worlds", year: "2022", genres: ["Sci-Fi", "Adventure"] },
+      { id: "tt18335752", name: "1923", year: "2022", genres: ["Drama", "Western"] },
+      { id: "tt11712058", name: "Mayor of Kingstown", year: "2021", genres: ["Crime", "Drama"] },
+      { id: "tt14186672", name: "Landman", year: "2024", genres: ["Drama"] },
+      { id: "tt2934286", name: "Halo", year: "2022", genres: ["Action", "Sci-Fi"] },
+      { id: "tt13111078", name: "Lioness", year: "2023", genres: ["Action", "Thriller"] },
+      { id: "tt11041332", name: "Yellowjackets", year: "2021", genres: ["Drama", "Mystery"] },
+    ],
+  },
+];
+
+const platformSeriesCache = new Map<StreamingPlatformId, MediaItem[]>();
+
+export function getInitialPlatformSeries(platformId: StreamingPlatformId): MediaItem[] {
+  const cached = platformSeriesCache.get(platformId);
+  if (cached) return cached;
+  const def = STREAMING_PLATFORMS.find((p) => p.id === platformId) || STREAMING_PLATFORMS[0];
+  return def.seeds.map((s) => formatMovieItem(s, "series"));
+}
+
+export async function fetchPlatformSeries(platformId: StreamingPlatformId): Promise<MediaItem[]> {
+  const cached = platformSeriesCache.get(platformId);
+  if (cached) return cached;
+  const def = STREAMING_PLATFORMS.find((p) => p.id === platformId) || STREAMING_PLATFORMS[0];
+
+  const results = await Promise.all(
+    def.seeds.map(async (seed) => {
+      const id = String(seed.id || "");
+      try {
+        const res = await fetch(`https://v3-cinemeta.strem.io/meta/series/${encodeURIComponent(id)}.json`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.meta) {
+            return formatMovieItem({ ...seed, ...data.meta, id }, "series");
+          }
+        }
+      } catch {}
+      return formatMovieItem(seed, "series");
+    }),
+  );
+
+  platformSeriesCache.set(platformId, results);
+  return results;
+}
+
+export const MOVIE_PLATFORMS: StreamingPlatformDef[] = [
+  {
+    id: "netflix",
+    name: "Netflix",
+    accent: "#E50914",
+    seeds: [
+      { id: "tt11564570", name: "Glass Onion", year: "2022", genres: ["Mystery", "Comedy"] },
+      { id: "tt8936646", name: "Extraction", year: "2020", genres: ["Action", "Thriller"] },
+      { id: "tt11286314", name: "Don't Look Up", year: "2021", genres: ["Comedy", "Sci-Fi"] },
+      { id: "tt1016150", name: "All Quiet on the Western Front", year: "2022", genres: ["Drama", "War"] },
+      { id: "tt11301816", name: "Rebel Ridge", year: "2024", genres: ["Action", "Crime"] },
+      { id: "tt7653254", name: "Marriage Story", year: "2019", genres: ["Drama", "Romance"] },
+      { id: "tt1302006", name: "The Irishman", year: "2019", genres: ["Crime", "Drama"] },
+      { id: "tt4729430", name: "Klaus", year: "2019", genres: ["Animation", "Family"] },
+      { id: "tt12263384", name: "Extraction 2", year: "2023", genres: ["Action", "Thriller"] },
+      { id: "tt2737304", name: "Bird Box", year: "2018", genres: ["Horror", "Sci-Fi"] },
+    ],
+  },
+  {
+    id: "prime",
+    name: "Prime Video",
+    accent: "#00A8E1",
+    seeds: [
+      { id: "tt3359350", name: "Road House", year: "2024", genres: ["Action", "Thriller"] },
+      { id: "tt17351924", name: "Saltburn", year: "2023", genres: ["Drama", "Thriller"] },
+      { id: "tt9777666", name: "The Tomorrow War", year: "2021", genres: ["Action", "Sci-Fi"] },
+      { id: "tt16419074", name: "Air", year: "2023", genres: ["Drama", "Sport"] },
+      { id: "tt5363618", name: "Sound of Metal", year: "2019", genres: ["Drama", "Music"] },
+      { id: "tt12262116", name: "Thirteen Lives", year: "2022", genres: ["Drama", "Action"] },
+      { id: "tt4034228", name: "Manchester by the Sea", year: "2016", genres: ["Drama"] },
+      { id: "tt9466114", name: "The Idea of You", year: "2024", genres: ["Romance", "Comedy"] },
+      { id: "tt5462602", name: "The Big Sick", year: "2017", genres: ["Comedy", "Romance"] },
+      { id: "tt1660648", name: "Ricky Stanicky", year: "2024", genres: ["Comedy"] },
+    ],
+  },
+  {
+    id: "disney",
+    name: "Disney+",
+    accent: "#1177E6",
+    seeds: [
+      { id: "tt22022452", name: "Inside Out 2", year: "2024", genres: ["Animation", "Family"] },
+      { id: "tt6263850", name: "Deadpool & Wolverine", year: "2024", genres: ["Action", "Comedy"] },
+      { id: "tt6791350", name: "Guardians of the Galaxy Vol. 3", year: "2023", genres: ["Action", "Sci-Fi"] },
+      { id: "tt2953050", name: "Encanto", year: "2021", genres: ["Animation", "Family"] },
+      { id: "tt2948372", name: "Soul", year: "2020", genres: ["Animation", "Drama"] },
+      { id: "tt4154796", name: "Avengers: Endgame", year: "2019", genres: ["Action", "Sci-Fi"] },
+      { id: "tt2380307", name: "Coco", year: "2017", genres: ["Animation", "Family"] },
+      { id: "tt15789038", name: "Elemental", year: "2023", genres: ["Animation", "Comedy"] },
+      { id: "tt13622970", name: "Moana 2", year: "2024", genres: ["Animation", "Adventure"] },
+      { id: "tt11866324", name: "Prey", year: "2022", genres: ["Action", "Sci-Fi"] },
+    ],
+  },
+  {
+    id: "max",
+    name: "Max",
+    accent: "#0057FF",
+    seeds: [
+      { id: "tt15239678", name: "Dune: Part Two", year: "2024", genres: ["Sci-Fi", "Adventure"] },
+      { id: "tt15398776", name: "Oppenheimer", year: "2023", genres: ["Biography", "Drama"] },
+      { id: "tt1517268", name: "Barbie", year: "2023", genres: ["Comedy", "Adventure"] },
+      { id: "tt1877830", name: "The Batman", year: "2022", genres: ["Action", "Crime"] },
+      { id: "tt1160419", name: "Dune", year: "2021", genres: ["Sci-Fi", "Adventure"] },
+      { id: "tt7286456", name: "Joker", year: "2019", genres: ["Crime", "Drama"] },
+      { id: "tt0816692", name: "Interstellar", year: "2014", genres: ["Sci-Fi", "Drama"] },
+      { id: "tt1375666", name: "Inception", year: "2010", genres: ["Action", "Sci-Fi"] },
+      { id: "tt0468569", name: "The Dark Knight", year: "2008", genres: ["Action", "Crime"] },
+      { id: "tt1392190", name: "Mad Max: Fury Road", year: "2015", genres: ["Action", "Adventure"] },
+    ],
+  },
+  {
+    id: "hulu",
+    name: "Hulu",
+    accent: "#1CE783",
+    seeds: [
+      { id: "tt14230458", name: "Poor Things", year: "2023", genres: ["Comedy", "Sci-Fi"] },
+      { id: "tt18412256", name: "Alien: Romulus", year: "2024", genres: ["Horror", "Sci-Fi"] },
+      { id: "tt9484998", name: "Palm Springs", year: "2020", genres: ["Comedy", "Sci-Fi"] },
+      { id: "tt11389872", name: "Kingdom of the Planet of the Apes", year: "2024", genres: ["Action", "Sci-Fi"] },
+      { id: "tt11813216", name: "The Banshees of Inisherin", year: "2022", genres: ["Comedy", "Drama"] },
+      { id: "tt9764362", name: "The Menu", year: "2022", genres: ["Horror", "Thriller"] },
+      { id: "tt14509110", name: "No One Will Save You", year: "2023", genres: ["Horror", "Sci-Fi"] },
+      { id: "tt11563598", name: "A Complete Unknown", year: "2024", genres: ["Biography", "Drama"] },
+      { id: "tt13403046", name: "Fresh", year: "2022", genres: ["Horror", "Thriller"] },
+      { id: "tt11866324", name: "Prey", year: "2022", genres: ["Action", "Sci-Fi"] },
+    ],
+  },
+  {
+    id: "apple",
+    name: "Apple TV+",
+    accent: "#8E8E93",
+    seeds: [
+      { id: "tt5537002", name: "Killers of the Flower Moon", year: "2023", genres: ["Crime", "Drama"] },
+      { id: "tt13287846", name: "Napoleon", year: "2023", genres: ["Biography", "History"] },
+      { id: "tt14257582", name: "Wolfs", year: "2024", genres: ["Action", "Comedy"] },
+      { id: "tt13654226", name: "The Gorge", year: "2025", genres: ["Action", "Sci-Fi"] },
+      { id: "tt10366460", name: "CODA", year: "2021", genres: ["Drama", "Music"] },
+      { id: "tt12758060", name: "Tetris", year: "2023", genres: ["Biography", "Thriller"] },
+      { id: "tt6048922", name: "Greyhound", year: "2020", genres: ["War", "Action"] },
+      { id: "tt1896747", name: "Fly Me to the Moon", year: "2024", genres: ["Comedy", "Romance"] },
+      { id: "tt3420504", name: "Finch", year: "2021", genres: ["Sci-Fi", "Drama"] },
+      { id: "tt10999120", name: "Spirited", year: "2022", genres: ["Comedy", "Family"] },
+    ],
+  },
+  {
+    id: "paramount",
+    name: "Paramount+",
+    accent: "#0064FF",
+    seeds: [
+      { id: "tt1745960", name: "Top Gun: Maverick", year: "2022", genres: ["Action", "Drama"] },
+      { id: "tt9218128", name: "Gladiator II", year: "2024", genres: ["Action", "Drama"] },
+      { id: "tt13433812", name: "A Quiet Place: Day One", year: "2024", genres: ["Horror", "Sci-Fi"] },
+      { id: "tt18259086", name: "Sonic the Hedgehog 3", year: "2024", genres: ["Action", "Comedy"] },
+      { id: "tt9603212", name: "Mission: Impossible - Dead Reckoning", year: "2023", genres: ["Action", "Thriller"] },
+      { id: "tt29268110", name: "Smile 2", year: "2024", genres: ["Horror", "Mystery"] },
+      { id: "tt8864596", name: "Transformers One", year: "2024", genres: ["Animation", "Action"] },
+      { id: "tt10640346", name: "Babylon", year: "2022", genres: ["Drama", "Comedy"] },
+      { id: "tt11152168", name: "IF", year: "2024", genres: ["Comedy", "Family"] },
+      { id: "tt17663992", name: "Scream VI", year: "2023", genres: ["Horror", "Mystery"] },
+    ],
+  },
+];
+
+const platformMovieCache = new Map<StreamingPlatformId, MediaItem[]>();
+
+export function getInitialPlatformMovies(platformId: StreamingPlatformId): MediaItem[] {
+  const cached = platformMovieCache.get(platformId);
+  if (cached) return cached;
+  const def = MOVIE_PLATFORMS.find((p) => p.id === platformId) || MOVIE_PLATFORMS[0];
+  return def.seeds.map((s) => formatMovieItem(s, "movie"));
+}
+
+export async function fetchPlatformMovies(platformId: StreamingPlatformId): Promise<MediaItem[]> {
+  const cached = platformMovieCache.get(platformId);
+  if (cached) return cached;
+  const def = MOVIE_PLATFORMS.find((p) => p.id === platformId) || MOVIE_PLATFORMS[0];
+
+  const results = await Promise.all(
+    def.seeds.map(async (seed) => {
+      const id = String(seed.id || "");
+      try {
+        const res = await fetch(`https://v3-cinemeta.strem.io/meta/movie/${encodeURIComponent(id)}.json`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.meta) {
+            return formatMovieItem({ ...seed, ...data.meta, id }, "movie");
+          }
+        }
+      } catch {}
+      return formatMovieItem(seed, "movie");
+    }),
+  );
+
+  platformMovieCache.set(platformId, results);
+  return results;
+}
+
+export type AnimePlatformId =
+  | "crunchyroll"
+  | "netflix"
+  | "hulu"
+  | "disney"
+  | "prime"
+  | "hidive"
+  | "bilibili";
+
+export type PlatformId = StreamingPlatformId | AnimePlatformId;
+
+export interface AnimePlatformDef {
+  id: AnimePlatformId;
+  name: string;
+  accent: string;
+  ids: number[];
+  fallbacks: AnimeItem[];
+}
+
+export const ANIME_PLATFORMS: AnimePlatformDef[] = [
+  {
+    id: "crunchyroll",
+    name: "Crunchyroll",
+    accent: "#F47521",
+    ids: [151807, 113415, 101922, 154587, 127230, 16498, 21, 171018, 166240, 137822],
+    fallbacks: [
+      { id: 151807, title: { english: "Solo Leveling" }, episodes: 12 },
+      { id: 113415, title: { english: "Jujutsu Kaisen" }, episodes: 24 },
+      { id: 101922, title: { english: "Demon Slayer: Kimetsu no Yaiba" }, episodes: 26 },
+      { id: 154587, title: { english: "Frieren: Beyond Journey's End" }, episodes: 28 },
+      { id: 127230, title: { english: "Chainsaw Man" }, episodes: 12 },
+      { id: 16498, title: { english: "Attack on Titan" }, episodes: 25 },
+      { id: 21, title: { english: "One Piece" }, episodes: 1100 },
+      { id: 171018, title: { english: "DAN DA DAN" }, episodes: 12 },
+      { id: 166240, title: { english: "Kaiju No. 8" }, episodes: 12 },
+      { id: 137822, title: { english: "Blue Lock" }, episodes: 24 },
+    ],
+  },
+  {
+    id: "netflix",
+    name: "Netflix",
+    accent: "#E50914",
+    ids: [120377, 153518, 98460, 21827, 101348, 1535, 11061, 171018, 10087, 14349],
+    fallbacks: [
+      { id: 120377, title: { english: "Cyberpunk: Edgerunners" }, episodes: 10 },
+      { id: 153518, title: { english: "Delicious in Dungeon" }, episodes: 24 },
+      { id: 98460, title: { english: "DEVILMAN crybaby" }, episodes: 10 },
+      { id: 21827, title: { english: "Violet Evergarden" }, episodes: 13 },
+      { id: 101348, title: { english: "Vinland Saga" }, episodes: 24 },
+      { id: 1535, title: { english: "Death Note" }, episodes: 37 },
+      { id: 11061, title: { english: "Hunter x Hunter" }, episodes: 148 },
+      { id: 171018, title: { english: "DAN DA DAN" }, episodes: 12 },
+      { id: 10087, title: { english: "Fate/Zero" }, episodes: 13 },
+      { id: 14349, title: { english: "The Seven Deadly Sins" }, episodes: 24 },
+    ],
+  },
+  {
+    id: "hulu",
+    name: "Hulu",
+    accent: "#1CE783",
+    ids: [5114, 1735, 269, 21459, 1, 205, 20464, 21507, 9253, 11757],
+    fallbacks: [
+      { id: 5114, title: { english: "Fullmetal Alchemist: Brotherhood" }, episodes: 64 },
+      { id: 1735, title: { english: "Naruto: Shippuden" }, episodes: 500 },
+      { id: 269, title: { english: "Bleach" }, episodes: 366 },
+      { id: 21459, title: { english: "My Hero Academia" }, episodes: 13 },
+      { id: 1, title: { english: "Cowboy Bebop" }, episodes: 26 },
+      { id: 205, title: { english: "Samurai Champloo" }, episodes: 26 },
+      { id: 20464, title: { english: "Haikyu!!" }, episodes: 25 },
+      { id: 21507, title: { english: "Mob Psycho 100" }, episodes: 12 },
+      { id: 9253, title: { english: "Steins;Gate" }, episodes: 24 },
+      { id: 11757, title: { english: "Sword Art Online" }, episodes: 25 },
+    ],
+  },
+  {
+    id: "disney",
+    name: "Disney+",
+    accent: "#1177E6",
+    ids: [116674, 142984, 155783, 120120, 154173, 162804, 145064, 20605],
+    fallbacks: [
+      { id: 116674, title: { english: "Bleach: Thousand-Year Blood War" }, episodes: 13 },
+      { id: 142984, title: { english: "Summer Time Rendering" }, episodes: 25 },
+      { id: 155783, title: { english: "Heavenly Delusion" }, episodes: 13 },
+      { id: 120120, title: { english: "Tokyo Revengers" }, episodes: 24 },
+      { id: 154173, title: { english: "Undead Unluck" }, episodes: 24 },
+      { id: 162804, title: { english: "Go! Go! Loser Ranger!" }, episodes: 12 },
+      { id: 145064, title: { english: "Jujutsu Kaisen Season 2" }, episodes: 23 },
+      { id: 20605, title: { english: "Tokyo Ghoul" }, episodes: 12 },
+    ],
+  },
+  {
+    id: "prime",
+    name: "Prime Video",
+    accent: "#00A8E1",
+    ids: [101348, 101347, 100388, 97986, 21804, 99578, 100922, 13601, 140960],
+    fallbacks: [
+      { id: 101348, title: { english: "Vinland Saga" }, episodes: 24 },
+      { id: 101347, title: { english: "Dororo" }, episodes: 24 },
+      { id: 100388, title: { english: "BANANA FISH" }, episodes: 24 },
+      { id: 97986, title: { english: "Made in Abyss" }, episodes: 13 },
+      { id: 21804, title: { english: "Re:CREATORS" }, episodes: 22 },
+      { id: 99578, title: { english: "Wotakoi: Love is Hard for Otaku" }, episodes: 11 },
+      { id: 100922, title: { english: "Grand Blue Dreaming" }, episodes: 12 },
+      { id: 13601, title: { english: "Psycho-Pass" }, episodes: 22 },
+      { id: 140960, title: { english: "SPY x FAMILY" }, episodes: 12 },
+    ],
+  },
+  {
+    id: "hidive",
+    name: "HIDIVE",
+    accent: "#00AEF0",
+    ids: [150672, 97986, 130298, 141391, 143866, 152681, 20623, 20920, 1575, 99423],
+    fallbacks: [
+      { id: 150672, title: { english: "Oshi no Ko" }, episodes: 11 },
+      { id: 97986, title: { english: "Made in Abyss" }, episodes: 13 },
+      { id: 130298, title: { english: "The Eminence in Shadow" }, episodes: 20 },
+      { id: 141391, title: { english: "Call of the Night" }, episodes: 13 },
+      { id: 143866, title: { english: "Ya Boy Kongming!" }, episodes: 12 },
+      { id: 152681, title: { english: "The Dangers in My Heart" }, episodes: 12 },
+      { id: 20623, title: { english: "Parasyte -the maxim-" }, episodes: 24 },
+      { id: 20920, title: { english: "Is It Wrong to Try to Pick Up Girls in a Dungeon?" }, episodes: 13 },
+      { id: 1575, title: { english: "Code Geass: Lelouch of the Rebellion" }, episodes: 25 },
+      { id: 99423, title: { english: "DARLING in the FRANXX" }, episodes: 24 },
+    ],
+  },
+  {
+    id: "bilibili",
+    name: "Bilibili",
+    accent: "#00A1D6",
+    ids: [154587, 140960, 108465, 146065, 131586, 130003, 126403, 137822, 113415, 101280],
+    fallbacks: [
+      { id: 154587, title: { english: "Frieren: Beyond Journey's End" }, episodes: 28 },
+      { id: 140960, title: { english: "SPY x FAMILY" }, episodes: 12 },
+      { id: 108465, title: { english: "Mushoku Tensei: Jobless Reincarnation" }, episodes: 11 },
+      { id: 146065, title: { english: "Mushoku Tensei Season 2" }, episodes: 12 },
+      { id: 131586, title: { english: "86 EIGHTY-SIX" }, episodes: 11 },
+      { id: 130003, title: { english: "BOCCHI THE ROCK!" }, episodes: 12 },
+      { id: 126403, title: { english: "Link Click" }, episodes: 11 },
+      { id: 137822, title: { english: "Blue Lock" }, episodes: 24 },
+      { id: 113415, title: { english: "Jujutsu Kaisen" }, episodes: 24 },
+      { id: 101280, title: { english: "That Time I Got Reincarnated as a Slime" }, episodes: 24 },
+    ],
+  },
+];
+
+const platformAnimeCache = new Map<AnimePlatformId, AnimeItem[]>();
+
+export function getInitialPlatformAnime(platformId: AnimePlatformId): AnimeItem[] {
+  const cached = platformAnimeCache.get(platformId);
+  if (cached) return cached;
+  const def = ANIME_PLATFORMS.find((p) => p.id === platformId) || ANIME_PLATFORMS[0];
+  return def.fallbacks;
+}
+
+export async function fetchPlatformAnime(platformId: AnimePlatformId): Promise<AnimeItem[]> {
+  const cached = platformAnimeCache.get(platformId);
+  if (cached) return cached;
+  const def = ANIME_PLATFORMS.find((p) => p.id === platformId) || ANIME_PLATFORMS[0];
+
+  const query = `
+    query ($ids: [Int]) {
+      Page(perPage: 16) {
+        media(id_in: $ids, type: ANIME, isAdult: false) {
+          id
+          title { romaji english }
+          coverImage { large }
+          bannerImage
+          episodes
+        }
+      }
+    }
+  `;
+
+  try {
+    const res = await fetch("https://graphql.anilist.co", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query, variables: { ids: def.ids } }),
+    });
+    if (res.ok) {
+      const json = await res.json();
+      const raw: AnimeItem[] = Array.isArray(json?.data?.Page?.media) ? json.data.Page.media : [];
+      if (raw.length > 0) {
+        const byId = new Map<number, AnimeItem>(raw.map((a) => [a.id, a]));
+        const ordered = def.ids.map((id) => byId.get(id)).filter((a): a is AnimeItem => Boolean(a));
+        const finalList = ordered.length > 0 ? ordered : raw;
+        platformAnimeCache.set(platformId, finalList);
+        return finalList;
+      }
+    }
+  } catch {}
+
+  return def.fallbacks;
+}
+

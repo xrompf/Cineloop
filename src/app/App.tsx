@@ -14,6 +14,7 @@ import { CatalogBrowser } from "../shuttletv/components/CatalogBrowser";
 import { HeroBillboard } from "../shuttletv/components/HeroBillboard";
 import { LandscapeShowCard, PosterCard, PosterShelf } from "../shuttletv/components/MediaCard";
 import { PlayerWorkspace, type PlayerSession } from "../shuttletv/components/PlayerWorkspace";
+import { StreamingNetworkShelf } from "../shuttletv/components/StreamingNetworkShelf";
 import type { AnimeItem, HeroSpotlight, MediaItem, NavView, WatchlistItem } from "../shuttletv/types";
 import { CommunityChat } from "../chat/CommunityChat";
 import { DICTS, type Dict } from "./i18n";
@@ -843,6 +844,51 @@ export default function App() {
                   />
                 </section>
 
+                <StreamingNetworkShelf
+                  kind="movie"
+                  isSaved={isSaved}
+                  onToggleWatchlist={toggleWatchlist}
+                  onOpenMedia={openMediaPlayer}
+                  onOpenAnime={openAnimePlayer}
+                  onViewAll={() => switchView("movie")}
+                />
+
+                <StreamingNetworkShelf
+                  kind="series"
+                  isSaved={isSaved}
+                  onToggleWatchlist={toggleWatchlist}
+                  onOpenMedia={openMediaPlayer}
+                  onOpenAnime={openAnimePlayer}
+                  onViewAll={() => switchView("series")}
+                />
+
+                <StreamingNetworkShelf
+                  kind="anime"
+                  isSaved={isSaved}
+                  onToggleWatchlist={toggleWatchlist}
+                  onOpenMedia={openMediaPlayer}
+                  onOpenAnime={openAnimePlayer}
+                  onViewAll={() => switchView("anime")}
+                  extraHeadControls={
+                    <>
+                      <button
+                        type="button"
+                        className={`filter-chip${animeType === "sub" ? " on" : ""}`}
+                        onClick={() => setAnimeType("sub")}
+                      >
+                        Subtitled (Sub)
+                      </button>
+                      <button
+                        type="button"
+                        className={`filter-chip${animeType === "dub" ? " on" : ""}`}
+                        onClick={() => setAnimeType("dub")}
+                      >
+                        English (Dub)
+                      </button>
+                    </>
+                  }
+                />
+
                 <section className="stv-shelf">
                   <div className="stv-shelf-head">
                     <h2>
@@ -893,49 +939,6 @@ export default function App() {
                     onOpenMedia={openMediaPlayer}
                     onOpenAnime={openAnimePlayer}
                   />
-                </section>
-
-                <section className="stv-shelf">
-                  <div className="stv-shelf-head">
-                    <h2>
-                      <em>Recommended</em> anime
-                    </h2>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                      <button
-                        type="button"
-                        className={`filter-chip${animeType === "sub" ? " on" : ""}`}
-                        onClick={() => setAnimeType("sub")}
-                      >
-                        Subtitled (Sub)
-                      </button>
-                      <button
-                        type="button"
-                        className={`filter-chip${animeType === "dub" ? " on" : ""}`}
-                        onClick={() => setAnimeType("dub")}
-                      >
-                        English (Dub)
-                      </button>
-                      <button type="button" className="stv-shelf-link" onClick={() => switchView("anime")}>
-                        <span>View all</span>
-                        <span className="ms" style={{ fontSize: 18 }}>
-                          chevron_right
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-                  {anime.length > 0 ? (
-                    <PosterShelf
-                      items={anime}
-                      isSaved={isSaved}
-                      onToggleWatchlist={toggleWatchlist}
-                      onOpenMedia={openMediaPlayer}
-                      onOpenAnime={openAnimePlayer}
-                    />
-                  ) : (
-                    <div className="stv-empty">
-                      {catalogLoaded ? "Anime feed temporarily unavailable." : "Loading anime catalog..."}
-                    </div>
-                  )}
                 </section>
 
                 <section className="stv-shelf">
