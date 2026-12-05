@@ -347,6 +347,11 @@ export default function App() {
     }
     const x = btn.offsetLeft - 4;
     const width = btn.offsetWidth;
+    const navEl = navPillRef.current;
+    if (navEl && navEl.scrollWidth > navEl.clientWidth) {
+      const targetLeft = Math.max(0, btn.offsetLeft - (navEl.clientWidth - btn.offsetWidth) / 2);
+      navEl.scrollTo({ left: targetLeft, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    }
     if (prefersReducedMotion()) {
       gsap.set(bg, { x, width, opacity: 1 });
     } else {
@@ -681,39 +686,6 @@ export default function App() {
         >
           <Logo />
         </a>
-
-        <nav ref={navPillRef} className="nav-pill" aria-label="Main navigation">
-          <span
-            ref={navBgRef}
-            className="nav-item-bg"
-            style={{ top: 4, bottom: 4, left: 4, right: "auto", opacity: 0, pointerEvents: "none" }}
-            aria-hidden="true"
-          />
-          {navItems.map((item) => {
-            const active = showActiveNav && currentView === item.id;
-            return (
-              <a
-                key={item.id}
-                ref={(el) => {
-                  navItemRefs.current[item.id] = el;
-                }}
-                href={VIEW_PATHS[item.id]}
-                className={`nav-item${active ? " on" : ""}`}
-                onClick={(e) => {
-                  e.preventDefault();
-                  switchView(item.id);
-                }}
-              >
-                <span className="nav-item-label" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <span>{item.label}</span>
-                  {typeof item.badge === "number" && item.badge > 0 && (
-                    <span className="stv-nav-badge">{item.badge}</span>
-                  )}
-                </span>
-              </a>
-            );
-          })}
-        </nav>
 
         <div className="actions">
           <IconButton
@@ -1065,6 +1037,39 @@ export default function App() {
 
         <MornyeFooter onNavigate={navigateByPath} />
       </div>
+
+      <nav ref={navPillRef} className="nav-pill nav-dock" aria-label="Main navigation">
+        <span
+          ref={navBgRef}
+          className="nav-item-bg"
+          style={{ top: 4, bottom: 4, left: 4, right: "auto", opacity: 0, pointerEvents: "none" }}
+          aria-hidden="true"
+        />
+        {navItems.map((item) => {
+          const active = showActiveNav && currentView === item.id;
+          return (
+            <a
+              key={item.id}
+              ref={(el) => {
+                navItemRefs.current[item.id] = el;
+              }}
+              href={VIEW_PATHS[item.id]}
+              className={`nav-item${active ? " on" : ""}`}
+              onClick={(e) => {
+                e.preventDefault();
+                switchView(item.id);
+              }}
+            >
+              <span className="nav-item-label" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <span>{item.label}</span>
+                {typeof item.badge === "number" && item.badge > 0 && (
+                  <span className="stv-nav-badge">{item.badge}</span>
+                )}
+              </span>
+            </a>
+          );
+        })}
+      </nav>
 
       {styleOpen && (
         <Sheet key="style-sheet" wide={wide} title={t.style} onClose={() => setStyleOpen(false)} t={t}>
