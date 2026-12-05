@@ -4,12 +4,22 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 4px;
   height: auto;
-  padding: 6px;
+  padding: 0;
   border-radius: 999px;
+}
+
+.nav-dock-track {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: inherit;
   overflow-x: auto;
   scrollbar-width: none;
+  max-width: 100%;
 }
 
 .nav-pill.nav-dock {
@@ -22,12 +32,13 @@
   max-width: calc(100vw - 24px);
 }
 
-.nav-pill::-webkit-scrollbar {
+.nav-dock-track::-webkit-scrollbar {
   display: none;
 }
 
 .nav-item {
   position: relative;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -56,16 +67,55 @@
 }
 
 .nav-item.on {
-  color: var(--on-secondary-container);
+  color: var(--on-surface);
+}
+
+:root[data-theme="dark"] .nav-item.on {
+  color: #ffffff;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.45);
 }
 
 .nav-item-bg {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background: var(--secondary-container);
-  border: 1px solid color-mix(in srgb, var(--primary) 22%, transparent);
-  z-index: 0;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.16);
+  backdrop-filter: blur(12px) saturate(185%) brightness(1.08);
+  -webkit-backdrop-filter: blur(12px) saturate(185%) brightness(1.08);
+  border: 1px solid rgb(255 255 255 / 0.68);
+  box-shadow:
+    0 0 0 0.5px rgb(255 255 255 / 0.5),
+    0 8px 22px -6px rgb(0 0 0 / 0.22),
+    inset 0 1.5px 2px rgb(255 255 255 / 0.9),
+    inset 0 -1.5px 3px rgb(0 0 0 / 0.12);
+  z-index: 1;
+}
+
+.nav-item-bg::before {
+  content: "";
+  position: absolute;
+  inset: 1px 6px auto 6px;
+  height: 44%;
+  border-radius: 999px;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.36), rgb(255 255 255 / 0));
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] .nav-item-bg {
+  background: rgb(255 255 255 / 0.08);
+  backdrop-filter: blur(14px) saturate(190%) brightness(1.14);
+  -webkit-backdrop-filter: blur(14px) saturate(190%) brightness(1.14);
+  border: 1px solid rgb(255 255 255 / 0.38);
+  box-shadow:
+    0 0 0 0.5px rgb(255 255 255 / 0.24),
+    0 10px 24px -6px rgb(0 0 0 / 0.48),
+    inset 0 1.5px 2px rgb(255 255 255 / 0.62),
+    inset 0 -1.5px 3px rgb(0 0 0 / 0.32);
+}
+
+:root[data-theme="dark"] .nav-item-bg::before {
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0));
 }
 
 .nav-item-label {
@@ -101,10 +151,14 @@
   .nav-pill.nav-dock {
     bottom: 12px;
     max-width: calc(100vw - 16px);
+    padding: 0;
+    border-radius: 999px;
+  }
+
+  .nav-dock-track {
     padding: 6px;
     gap: 2px;
     justify-content: flex-start;
-    border-radius: 999px;
   }
 
   .nav-item,

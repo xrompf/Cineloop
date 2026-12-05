@@ -15,6 +15,7 @@ import { HeroBillboard } from "../shuttletv/components/HeroBillboard";
 import { LandscapeShowCard, PosterCard, PosterShelf } from "../shuttletv/components/MediaCard";
 import { PlayerWorkspace, type PlayerSession } from "../shuttletv/components/PlayerWorkspace";
 import { StreamingNetworkShelf } from "../shuttletv/components/StreamingNetworkShelf";
+import { buildLiquidGlassDisplacementMap, supportsSvgBackdropFilter } from "../shuttletv/liquidGlass";
 import type { AnimeItem, HeroSpotlight, MediaItem, NavView, WatchlistItem } from "../shuttletv/types";
 import { CommunityChat } from "../chat/CommunityChat";
 import { DICTS, type Dict } from "./i18n";
@@ -174,8 +175,11 @@ export default function App() {
   const searchPageInputRef = useRef<HTMLInputElement>(null);
 
   // GSAP refs
-  const navPillRef = useRef<HTMLElement>(null);
+  const navPillRef = useRef<HTMLDivElement>(null);
   const navBgRef = useRef<HTMLSpanElement>(null);
+  const feImageRef = useRef<SVGFEImageElement>(null);
+  const hasSvgBackdrop = useMemo(() => supportsSvgBackdropFilter(), []);
+  const initialGlassMapUrl = useMemo(() => buildLiquidGlassDisplacementMap(76, 50), []);
   const navItemRefs = useRef<Partial<Record<NavView, HTMLElement | null>>>({});
   const contentWrapRef = useRef<HTMLDivElement>(null);
   const toastRef = useRef<HTMLDivElement>(null);
@@ -357,23 +361,35 @@ export default function App() {
     }
     const x = btn.offsetLeft - 6;
     const width = btn.offsetWidth;
+    const height = btn.offsetHeight;
+    if (hasSvgBackdrop && feImageRef.current) {
+      const mapUrl = buildLiquidGlassDisplacementMap(width, height);
+      if (mapUrl) {
+        feImageRef.current.setAttribute("href", mapUrl);
+      }
+    }
     const navEl = navPillRef.current;
     if (navEl && navEl.scrollWidth > navEl.clientWidth) {
       const targetLeft = Math.max(0, btn.offsetLeft - (navEl.clientWidth - btn.offsetWidth) / 2);
       navEl.scrollTo({ left: targetLeft, behavior: prefersReducedMotion() ? "auto" : "smooth" });
     }
     if (prefersReducedMotion()) {
-      gsap.set(bg, { x, width, opacity: 1 });
+      gsap.set(bg, { x, width, opacity: 1, scaleX: 1, scaleY: 1 });
     } else {
       gsap.to(bg, {
         x,
         width,
         opacity: 1,
-        duration: 0.42,
-        ease: "back.out(1.4)",
+        duration: 0.44,
+        ease: "back.out(1.45)",
       });
+      gsap.fromTo(
+        bg,
+        { scaleX: 1.08, scaleY: 0.92 },
+        { scaleX: 1, scaleY: 1, duration: 0.52, ease: "elastic.out(1, 0.55)" },
+      );
     }
-  }, [currentView, showActiveNav, watchlist.length, wide]);
+  }, [currentView, showActiveNav, watchlist.length, wide, hasSvgBackdrop]);
 
   // GSAP ScrollTrigger & kinetic text animations for domain pill, headings, and shelves
   useEffect(() => {
@@ -1138,40 +1154,106 @@ export default function App() {
         <MornyeFooter onNavigate={navigateByPath} />
       </div>
 
-      <nav ref={navPillRef} className="nav-pill nav-dock" aria-label="Main navigation">
-        <span
-          ref={navBgRef}
-          className="nav-item-bg"
-          style={{ top: 6, bottom: 6, left: 6, right: "auto", opacity: 0, pointerEvents: "none" }}
+      {hasSvgBackdrop && (
+        <svg
+          width="0"
+          height="0"
+          style={{ position: "absolute", width: 0, height: 0, pointerEvents: "none" }}
           aria-hidden="true"
-        />
-        {navItems.map((item) => {
-          const active = showActiveNav && currentView === item.id;
-          return (
-            <a
-              key={item.id}
-              ref={(el) => {
-                navItemRefs.current[item.id] = el;
-              }}
-              href={VIEW_PATHS[item.id]}
-              className={`nav-item${active ? " on" : ""}`}
-              onClick={(e) => {
-                e.preventDefault();
-                switchView(item.id);
-              }}
+        >
+          <defs>
+            <filter
+              id="nav-liquid-glass"
+              x="0%"
+              y="0%"
+              width="100%"
+              height="100%"
+              primitiveUnits="objectBoundingBox"
+              colorInterpolationFilters="sRGB"
             >
-              {typeof item.badge === "number" && item.badge > 0 && (
-                <span className="stv-nav-badge">{item.badge}</span>
-              )}
-              <span className="nav-item-label">
-                <span className="ms" aria-hidden="true">
-                  {item.icon}
+              <feImage
+                ref={feImageRef}
+                href={initialGlassMapUrl}
+                x="0"
+                y="0"
+                width="1"
+                height="1"
+                preserveAspectRatio="none"
+                result="map"
+              />
+              <feGaussianBlur in="SourceGraphic" stdDeviation="0.012" result="blur" />
+              <feColorMatrix
+                type="matrix"
+                in="blur"
+                result="brightened"
+                values={
+                  dark
+                    ? "1.28 0 0 0 0.035  0 1.28 0 0 0.035  0 0 1.28 0 0.035  0 0 0 1 0"
+                    : "1.12 0 0 0 0.02   0 1.12 0 0 0.02   0 0 1.12 0 0.02   0 0 0 1 0"
+                }
+              />
+              <feDisplacementMap
+                in="brightened"
+                in2="map"
+                scale="0.45"
+                xChannelSelector="R"
+                yChannelSelector="G"
+              />
+            </filter>
+          </defs>
+        </svg>
+      )}
+
+      <nav className="nav-pill nav-dock" aria-label="Main navigation">
+        <span className="nav-dock-backdrop" aria-hidden="true" />
+        <div ref={navPillRef} className="nav-dock-track">
+          <span
+            ref={navBgRef}
+            className="nav-item-bg"
+            style={{
+              top: 6,
+              bottom: 6,
+              left: 6,
+              right: "auto",
+              opacity: 0,
+              pointerEvents: "none",
+              ...(hasSvgBackdrop
+                ? {
+                    backdropFilter: "url(#nav-liquid-glass)",
+                    WebkitBackdropFilter: "url(#nav-liquid-glass)",
+                  }
+                : {}),
+            }}
+            aria-hidden="true"
+          />
+          {navItems.map((item) => {
+            const active = showActiveNav && currentView === item.id;
+            return (
+              <a
+                key={item.id}
+                ref={(el) => {
+                  navItemRefs.current[item.id] = el;
+                }}
+                href={VIEW_PATHS[item.id]}
+                className={`nav-item${active ? " on" : ""}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  switchView(item.id);
+                }}
+              >
+                {typeof item.badge === "number" && item.badge > 0 && (
+                  <span className="stv-nav-badge">{item.badge}</span>
+                )}
+                <span className="nav-item-label">
+                  <span className="ms" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <span>{item.label}</span>
                 </span>
-                <span>{item.label}</span>
-              </span>
-            </a>
-          );
-        })}
+              </a>
+            );
+          })}
+        </div>
       </nav>
 
       {styleOpen && (
