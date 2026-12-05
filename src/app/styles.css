@@ -115,6 +115,47 @@ a {
   animation: spin 1.4s linear infinite;
 }
 
+.top-blur-veil {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 108px;
+  z-index: 23;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--surface) 42%, rgb(6 8 12 / .26)) 0%,
+    color-mix(in srgb, var(--surface) 14%, rgb(6 8 12 / .12)) 52%,
+    transparent 100%
+  );
+  backdrop-filter: blur(20px) saturate(145%);
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.88) 38%,
+    rgba(0, 0, 0, 0.35) 70%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 0.88) 38%,
+    rgba(0, 0, 0, 0.35) 70%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.top-blur-veil.over-hero {
+  background: linear-gradient(
+    to bottom,
+    rgb(6 8 12 / .56) 0%,
+    rgb(6 8 12 / .24) 55%,
+    transparent 100%
+  );
+}
+
 .topbar {
   position: fixed;
   top: 14px;
@@ -132,7 +173,6 @@ a {
   pointer-events: none;
 }
 
-.topbar .logo,
 .nav-dock,
 .topbar .actions {
   pointer-events: auto;
@@ -147,22 +187,36 @@ a {
 }
 
 .topbar .logo {
+  pointer-events: auto;
   justify-self: start;
   display: inline-flex;
   align-items: center;
   gap: 10px;
   height: 50px;
-  padding: 0 18px 0 12px;
-  border-radius: 999px;
+  padding: 0 4px;
+  border-radius: 12px;
   font-weight: 650;
   font-size: 18px;
   letter-spacing: -.01em;
   white-space: nowrap;
+  color: var(--on-surface);
+  transition: color .25s var(--ease), text-shadow .25s var(--ease);
+}
+
+.topbar.over-hero .logo {
+  color: #ffffff;
+  text-shadow: 0 2px 12px rgb(0 0 0 / .48);
 }
 
 .logo-mark {
   display: grid;
   color: var(--primary);
+  transition: color .25s var(--ease), filter .25s var(--ease);
+}
+
+.topbar.over-hero .logo-mark {
+  color: #ffffff;
+  filter: drop-shadow(0 2px 8px rgb(0 0 0 / .42));
 }
 
 .login {
@@ -1187,6 +1241,10 @@ a {
 
 /* Narrow */
 @media (max-width: 900px) {
+  .top-blur-veil {
+    height: 92px;
+  }
+
   .topbar {
     top: 10px;
     width: calc(100% - 20px);
@@ -1202,7 +1260,7 @@ a {
   }
 
   .topbar .logo {
-    padding: 0 14px 0 10px;
+    padding: 0 2px;
   }
 
   .topbar .actions {

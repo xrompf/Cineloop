@@ -132,6 +132,14 @@ export default function App() {
   const wide = useWide();
   const [styleOpen, setStyleOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [atHeroTop, setAtHeroTop] = useState(true);
+
+  useEffect(() => {
+    const onScroll = () => setAtHeroTop(window.scrollY < 320);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   // Movies, Series & Anime Catalog State (synced with URL path)
   const [initialRoute] = useState(() => parseLocationRoute());
@@ -366,21 +374,69 @@ export default function App() {
     }
   }, [currentView, showActiveNav, watchlist.length, wide]);
 
-  // GSAP ScrollTrigger & staggered view animations for catalog shelves and cards
+  // GSAP ScrollTrigger & kinetic text animations for domain pill, headings, and shelves
   useEffect(() => {
     if (!contentWrapRef.current || playerSession || currentView === "chat" || prefersReducedMotion()) return;
 
     const ctx = gsap.context(() => {
+      const domainPill = contentWrapRef.current!.querySelector(".stv-domain-pill");
+      if (domainPill) {
+        gsap.fromTo(
+          domainPill,
+          { y: 18, opacity: 0, scale: 0.97 },
+          { y: 0, opacity: 1, scale: 1, duration: 0.5, ease: "power3.out", clearProps: "transform" },
+        );
+        gsap.fromTo(
+          domainPill.querySelectorAll(".stv-domain-title, .stv-domain-links"),
+          { y: 10, opacity: 0, filter: "blur(4px)" },
+          {
+            y: 0,
+            opacity: 1,
+            filter: "blur(0px)",
+            duration: 0.48,
+            stagger: 0.08,
+            delay: 0.1,
+            ease: "power3.out",
+            clearProps: "transform,filter",
+          },
+        );
+      }
+
+      const collectionIntro = contentWrapRef.current!.querySelector(".stv-collection-intro");
+      if (collectionIntro) {
+        gsap.fromTo(
+          collectionIntro.querySelectorAll("h1, p, .stv-collection-links"),
+          { y: 18, opacity: 0, filter: "blur(5px)" },
+          {
+            y: 0,
+            opacity: 1,
+            filter: "blur(0px)",
+            duration: 0.52,
+            stagger: 0.07,
+            ease: "power3.out",
+            clearProps: "transform,filter",
+          },
+        );
+      }
+
       const shelves = gsap.utils.toArray<HTMLElement>(".stv-shelf", contentWrapRef.current!);
       shelves.forEach((shelf, idx) => {
-        const head = shelf.querySelector(".stv-shelf-head");
+        const headingParts = shelf.querySelectorAll(".stv-shelf-head h2, .stv-shelf-head .stv-shelf-link");
         const cards = shelf.querySelectorAll(".stv-card, .stv-landscape-card");
         if (idx === 0) {
-          if (head) {
+          if (headingParts.length > 0) {
             gsap.fromTo(
-              head,
-              { y: 14, opacity: 0 },
-              { y: 0, opacity: 1, duration: 0.42, ease: "power3.out", clearProps: "transform" },
+              headingParts,
+              { y: 18, opacity: 0, filter: "blur(5px)" },
+              {
+                y: 0,
+                opacity: 1,
+                filter: "blur(0px)",
+                duration: 0.5,
+                stagger: 0.06,
+                ease: "power3.out",
+                clearProps: "transform,filter",
+              },
             );
           }
           if (cards.length > 0) {
@@ -399,9 +455,29 @@ export default function App() {
             );
           }
         } else {
+          if (headingParts.length > 0) {
+            gsap.fromTo(
+              headingParts,
+              { y: 20, opacity: 0, filter: "blur(5px)" },
+              {
+                y: 0,
+                opacity: 1,
+                filter: "blur(0px)",
+                duration: 0.52,
+                stagger: 0.06,
+                ease: "power3.out",
+                clearProps: "transform,filter",
+                scrollTrigger: {
+                  trigger: shelf,
+                  start: "top 90%",
+                  once: true,
+                },
+              },
+            );
+          }
           gsap.fromTo(
             shelf,
-            { y: 26, opacity: 0 },
+            { y: 24, opacity: 0 },
             {
               y: 0,
               opacity: 1,
@@ -670,12 +746,14 @@ export default function App() {
   ];
 
   const isHomeCatalog = !playerSession && currentView === "all";
+  const overHero = isHomeCatalog && atHeroTop;
 
   return (
     <div className="app">
       <Backdrop />
+      <div className={`top-blur-veil${overHero ? " over-hero" : ""}`} aria-hidden="true" />
 
-      <header className="topbar">
+      <header className={`topbar${overHero ? " over-hero" : ""}`}>
         <a
           href="/"
           className="logo"
@@ -738,6 +816,8 @@ export default function App() {
                       <a href="https://kinema.pntr.dev" target="_blank" rel="noopener noreferrer">
                         kinema.pntr.dev
                       </a>
+                      <span aria-hidden="true">·</span>
+                      <span className="stv-domain-soon">More mirrors coming soon</span>
                     </div>
                   </div>
                 </div>

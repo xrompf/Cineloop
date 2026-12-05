@@ -116,12 +116,27 @@
 .stv-featured-title {
   margin: 0;
   font-size: clamp(32px, 5vw, 56px);
-  line-height: 1.04;
+  line-height: 1.06;
   letter-spacing: -0.028em;
   font-weight: 800;
   color: #ffffff;
   text-wrap: balance;
   text-shadow: 0 6px 26px rgba(0, 0, 0, 0.65);
+  perspective: 600px;
+}
+
+.stv-word-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.stv-word {
+  display: inline-block;
+  transform-origin: center bottom;
+  will-change: transform, opacity;
 }
 
 .stv-featured-meta {
@@ -285,9 +300,9 @@
   align-items: center;
   justify-content: center;
   gap: 16px;
-  max-width: 580px;
+  max-width: 660px;
   margin: 6px auto 34px;
-  padding: 14px 24px;
+  padding: 14px 26px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--surface-container-low) 78%, transparent);
   backdrop-filter: blur(22px) saturate(145%);
@@ -321,7 +336,7 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 6px 10px;
+  gap: 4px 8px;
   font-size: 13px;
   color: var(--on-surface-variant);
 }
@@ -335,6 +350,11 @@
 
 .stv-domain-links a:hover {
   color: var(--primary);
+}
+
+.stv-domain-soon {
+  color: var(--on-surface-variant);
+  opacity: 0.9;
 }
 
 /* Section Headers */

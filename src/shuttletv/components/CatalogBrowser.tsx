@@ -152,6 +152,27 @@ export function CatalogBrowser({
     };
   }, [loading, items, page, mode]);
 
+  // GSAP text entrance for catalog browser title on tab switch
+  useEffect(() => {
+    if (!topAnchorRef.current || prefersReducedMotion()) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        ".stv-shelf-head h2, .stv-page-pill",
+        { y: 16, opacity: 0, filter: "blur(5px)" },
+        {
+          y: 0,
+          opacity: 1,
+          filter: "blur(0px)",
+          duration: 0.48,
+          stagger: 0.07,
+          ease: "power3.out",
+          clearProps: "transform,filter",
+        },
+      );
+    }, topAnchorRef);
+    return () => ctx.revert();
+  }, [mode]);
+
   const goToPage = useCallback(
     (nextPage: number) => {
       const clamped = Math.max(1, lastPage ? Math.min(lastPage, nextPage) : nextPage);

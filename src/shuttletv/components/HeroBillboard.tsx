@@ -53,17 +53,69 @@ export function HeroBillboard({
       if (bgRef.current) {
         gsap.fromTo(
           bgRef.current,
-          { scale: 1.06, opacity: 0.4 },
-          { scale: 1, opacity: 1, duration: 0.85, ease: "power3.out" },
+          { scale: 1.07, opacity: 0.45 },
+          { scale: 1, opacity: 1, duration: 0.9, ease: "power3.out" },
         );
       }
-      if (bodyRef.current) {
-        gsap.fromTo(
-          bodyRef.current.children,
-          { y: 16, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.5, stagger: 0.05, ease: "power3.out", clearProps: "transform" },
+
+      const tl = gsap.timeline();
+      const words = bodyRef.current?.querySelectorAll(".stv-word");
+      if (words && words.length > 0) {
+        tl.fromTo(
+          words,
+          { yPercent: 118, opacity: 0, rotateX: -18 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            rotateX: 0,
+            duration: 0.65,
+            stagger: 0.055,
+            ease: "power4.out",
+            clearProps: "transform",
+          },
+          0,
         );
       }
+
+      tl.fromTo(
+        ".stv-featured-meta",
+        { y: 12, opacity: 0, letterSpacing: "0.08em" },
+        {
+          y: 0,
+          opacity: 1,
+          letterSpacing: "0em",
+          duration: 0.48,
+          ease: "power3.out",
+          clearProps: "transform,letterSpacing",
+        },
+        0.16,
+      )
+        .fromTo(
+          ".stv-featured-desc",
+          { y: 14, opacity: 0, filter: "blur(6px)" },
+          {
+            y: 0,
+            opacity: 1,
+            filter: "blur(0px)",
+            duration: 0.52,
+            ease: "power2.out",
+            clearProps: "transform,filter",
+          },
+          0.22,
+        )
+        .fromTo(
+          [".stv-featured-actions", ".stv-featured-dots"],
+          { y: 14, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.44,
+            stagger: 0.07,
+            ease: "power3.out",
+            clearProps: "transform",
+          },
+          0.28,
+        );
     }, rootRef);
 
     return () => ctx.revert();
@@ -72,6 +124,7 @@ export function HeroBillboard({
   if (!item) return null;
 
   const saved = isSaved(item.raw.id);
+  const titleWords = item.title.split(/\s+/).filter(Boolean);
 
   return (
     <>
@@ -95,7 +148,16 @@ export function HeroBillboard({
         )}
         <div className="stv-featured-scrim" />
         <div ref={bodyRef} className="stv-featured-body">
-          <h1 className="stv-featured-title">{item.title}</h1>
+          <h1 className="stv-featured-title" aria-label={item.title}>
+            {titleWords.map((word, idx) => (
+              <span key={`${idx}-${word}`}>
+                <span className="stv-word-mask" aria-hidden="true">
+                  <span className="stv-word">{word}</span>
+                </span>
+                {idx < titleWords.length - 1 ? " " : ""}
+              </span>
+            ))}
+          </h1>
           <div className="stv-featured-meta">{item.meta}</div>
           <p className="stv-featured-desc">
             {item.summary || "Stream in HD across multiple servers with instant episode and language switching."}
