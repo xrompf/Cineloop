@@ -18,6 +18,7 @@ import type { AnimeItem, HeroSpotlight, MediaItem, NavView, WatchlistItem } from
 import { CommunityChat } from "../chat/CommunityChat";
 import { DICTS, type Dict } from "./i18n";
 import { LegalDocumentView, MornyeFooter } from "./MornyeViews";
+import { SEO_COLLECTIONS, SEO_COLLECTION_MAP } from "./seoRoutes";
 import { Button, Glyph, IconButton, Morph, prefersReducedMotion, Section, useCycle } from "./ui";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -80,24 +81,29 @@ const VIEW_PATHS: Record<NavView, string> = {
   privacy: "/privacy",
 };
 
-const QUICK_SEARCH_TERMS = ["Dune", "Breaking Bad", "Interstellar", "Attack on Titan", "Oppenheimer", "Solo Leveling"];
+const QUICK_SEARCH_TERMS = ["Dune", "Breaking Bad", "Interstellar", "Attack on Titan", "Malayalam", "One Piece"];
 
-function parseLocationRoute(): { view: NavView; query: string } {
+function parseLocationRoute(): { view: NavView; query: string; routePath: string } {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   const params = new URLSearchParams(window.location.search);
   const q = params.get("q")?.trim() || "";
 
-  if (path === "/movies") return { view: "movie", query: "" };
-  if (path === "/series") return { view: "series", query: "" };
-  if (path === "/anime") return { view: "anime", query: "" };
-  if (path === "/community-chat" || path === "/chat") return { view: "chat", query: "" };
-  if (path === "/watchlist" || path === "/list") return { view: "list", query: "" };
-  if (path === "/dmca") return { view: "dmca", query: "" };
-  if (path === "/terms") return { view: "terms", query: "" };
-  if (path === "/privacy") return { view: "privacy", query: "" };
-  if (path === "/search") return { view: "search", query: q };
-  if (q) return { view: "search", query: q };
-  return { view: "all", query: "" };
+  const seoCollection = SEO_COLLECTION_MAP[path];
+  if (seoCollection) {
+    return { view: seoCollection.view, query: "", routePath: seoCollection.path };
+  }
+
+  if (path === "/movies") return { view: "movie", query: "", routePath: "/movies" };
+  if (path === "/series") return { view: "series", query: "", routePath: "/series" };
+  if (path === "/anime") return { view: "anime", query: "", routePath: "/anime" };
+  if (path === "/community-chat" || path === "/chat") return { view: "chat", query: "", routePath: "/community-chat" };
+  if (path === "/watchlist" || path === "/list") return { view: "list", query: "", routePath: "/list" };
+  if (path === "/dmca") return { view: "dmca", query: "", routePath: "/dmca" };
+  if (path === "/terms") return { view: "terms", query: "", routePath: "/terms" };
+  if (path === "/privacy") return { view: "privacy", query: "", routePath: "/privacy" };
+  if (path === "/search") return { view: "search", query: q, routePath: "/search" };
+  if (q) return { view: "search", query: q, routePath: "/search" };
+  return { view: "all", query: "", routePath: "/" };
 }
 
 function dedupeById<T extends { id: string | number }>(items: T[]): T[] {
@@ -130,6 +136,7 @@ export default function App() {
   // Movies, Series & Anime Catalog State (synced with URL path)
   const [initialRoute] = useState(() => parseLocationRoute());
   const [currentView, setCurrentView] = useState<NavView>(initialRoute.view);
+  const [routePath, setRoutePath] = useState<string>(initialRoute.routePath);
   const [searchInput, setSearchInput] = useState(initialRoute.query);
   const [activeSearchQuery, setActiveSearchQuery] = useState(initialRoute.query);
   const [searching, setSearching] = useState(Boolean(initialRoute.query));
@@ -198,52 +205,72 @@ export default function App() {
     if (themeMeta) themeMeta.setAttribute("content", p.surface || seed);
   }, [p, dark, seed]);
 
-  // Dynamic SEO metadata & canonical URL resolution
+  // Dynamic SEO metadata, canonical URL & BreadcrumbList structured data
   useEffect(() => {
-    let pageTitle = "CouchLoop – Stream Movies, Series, Anime & Community Chat";
+    const activeCollection = !playerSession ? SEO_COLLECTION_MAP[routePath] : undefined;
+    let pageTitle = "CouchLoop – Best Free Movies Website 2026, Series & Anime";
     let pageDesc =
-      "Discover trending movies, TV series, and anime in HD, save your watchlist, and connect in real-time rooms with CouchLoop Community Chat.";
+      "Stream free movies in English, free anime in Malayalam and global languages, and HD TV series on CouchLoop—the best free movies website 2026.";
+    let pageKeywords =
+      "best free movies website 2026, free movies in English, free anime Malayalam, Malayalam anime sub dub, free TV series online, watch free movies HD, CouchLoop";
+    let breadcrumbLabel = "Home";
+    const resolvedPath = activeCollection ? activeCollection.path : VIEW_PATHS[currentView];
 
     if (playerSession) {
       const playingTitle = playerSession.kind === "media" ? playerSession.item.name : playerSession.title;
-      pageTitle = `${playingTitle} – Watch on CouchLoop`;
-      pageDesc = `Stream ${playingTitle} in HD with instant episode and server switching on CouchLoop.`;
+      pageTitle = `${playingTitle} – Watch Free HD on CouchLoop`;
+      pageDesc = `Stream ${playingTitle} in HD with instant episode, language, and server switching on CouchLoop.`;
+      breadcrumbLabel = playingTitle;
+    } else if (activeCollection) {
+      pageTitle = activeCollection.title;
+      pageDesc = activeCollection.description;
+      pageKeywords = activeCollection.keywords;
+      breadcrumbLabel = activeCollection.heading;
     } else if (currentView === "search") {
       pageTitle = activeSearchQuery
         ? `Search: ${activeSearchQuery} – CouchLoop`
-        : "Search Movies, Series & Anime | CouchLoop";
+        : "Search Free Movies, Series & Anime | CouchLoop";
       pageDesc = activeSearchQuery
-        ? `Browse movies, TV series, and anime matching "${activeSearchQuery}" on CouchLoop.`
-        : "Search thousands of movies, TV series, and anime titles instantly on CouchLoop.";
+        ? `Browse free movies, TV series, and anime matching "${activeSearchQuery}" on CouchLoop.`
+        : "Search thousands of free movies in English, TV series, and Malayalam or multi-language anime on CouchLoop.";
+      breadcrumbLabel = activeSearchQuery ? `Search: ${activeSearchQuery}` : "Search";
     } else if (currentView === "movie") {
-      pageTitle = "Movies – Trending & Top Rated Films | CouchLoop";
-      pageDesc = "Explore trending and top-rated movies in HD and build your personal watchlist on CouchLoop.";
+      pageTitle = "Free Movies in English & HD Films 2026 | CouchLoop";
+      pageDesc = "Explore trending and top-rated free movies in English and global languages on CouchLoop.";
+      breadcrumbLabel = "Movies";
     } else if (currentView === "series") {
-      pageTitle = "TV Series – Popular & Top Rated Shows | CouchLoop";
-      pageDesc = "Watch trending TV series across drama, sci-fi, crime, action, and comedy on CouchLoop.";
+      pageTitle = "Free TV Series Online – Popular Shows HD | CouchLoop";
+      pageDesc = "Watch free TV series online across drama, sci-fi, crime, action, and comedy on CouchLoop.";
+      breadcrumbLabel = "TV Series";
     } else if (currentView === "anime") {
-      pageTitle = "Anime – Subbed & Dubbed Streaming | CouchLoop";
-      pageDesc = "Stream popular subtitled and English-dubbed anime series episode by episode on CouchLoop.";
+      pageTitle = "Free Anime Malayalam, Sub & Dub Streaming | CouchLoop";
+      pageDesc = "Stream popular subtitled and dubbed anime including Malayalam, English, and Japanese audio on CouchLoop.";
+      breadcrumbLabel = "Anime";
     } else if (currentView === "list") {
-      pageTitle = "My Watchlist – Saved Titles | CouchLoop";
+      pageTitle = "My Watchlist – Saved Movies & Anime | CouchLoop";
       pageDesc = "Access your saved movies, TV shows, and anime ready to watch anytime on CouchLoop.";
+      breadcrumbLabel = "Watchlist";
     } else if (currentView === "chat") {
       pageTitle = "Community Chat – Live Rooms & Profiles | CouchLoop";
       pageDesc = "Join real-time community channels, reply to threads, and connect with members on CouchLoop.";
+      breadcrumbLabel = "Community Chat";
     } else if (currentView === "dmca") {
       pageTitle = "DMCA / Copyright Removal | CouchLoop";
       pageDesc = "Read CouchLoop's Third-Party Content Disclaimer and DMCA link removal information.";
+      breadcrumbLabel = "DMCA";
     } else if (currentView === "terms") {
       pageTitle = "Terms of Service | CouchLoop";
       pageDesc = "Review the Terms of Service governing use of CouchLoop.";
+      breadcrumbLabel = "Terms of Service";
     } else if (currentView === "privacy") {
       pageTitle = "Privacy Policy | CouchLoop";
       pageDesc = "Learn how CouchLoop handles local preferences, community chat data, and external links.";
+      breadcrumbLabel = "Privacy Policy";
     }
 
     document.title = pageTitle;
 
-    const canonicalUrl = `${window.location.origin}${VIEW_PATHS[currentView]}`;
+    const canonicalUrl = `${window.location.origin}${resolvedPath}`;
     let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement("link");
@@ -263,12 +290,33 @@ export default function App() {
     };
 
     setMeta("name", "description", pageDesc);
+    setMeta("name", "keywords", pageKeywords);
     setMeta("property", "og:url", canonicalUrl);
     setMeta("property", "og:title", pageTitle);
     setMeta("property", "og:description", pageDesc);
     setMeta("name", "twitter:title", pageTitle);
     setMeta("name", "twitter:description", pageDesc);
-  }, [currentView, activeSearchQuery, playerSession]);
+
+    const breadcrumbItems =
+      resolvedPath === "/"
+        ? [{ "@type": "ListItem", position: 1, name: "Home", item: `${window.location.origin}/` }]
+        : [
+            { "@type": "ListItem", position: 1, name: "Home", item: `${window.location.origin}/` },
+            { "@type": "ListItem", position: 2, name: breadcrumbLabel, item: canonicalUrl },
+          ];
+    let ldScript = document.getElementById("couchloop-breadcrumb-ld") as HTMLScriptElement | null;
+    if (!ldScript) {
+      ldScript = document.createElement("script");
+      ldScript.id = "couchloop-breadcrumb-ld";
+      ldScript.type = "application/ld+json";
+      document.head.appendChild(ldScript);
+    }
+    ldScript.textContent = JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: breadcrumbItems,
+    });
+  }, [currentView, routePath, activeSearchQuery, playerSession]);
 
   useEffect(() => {
     let alive = true;
@@ -372,6 +420,7 @@ export default function App() {
     const q = rawQuery.trim();
     setPlayerSession(null);
     setCurrentView("search");
+    setRoutePath("/search");
     setSearchInput(q);
     setActiveSearchQuery(q);
 
@@ -404,13 +453,14 @@ export default function App() {
     }
   }, [initialRoute.query, executeSearch]);
 
-  const switchView = useCallback((next: NavView) => {
+  const switchView = useCallback((next: NavView, customPath?: string) => {
     setPlayerSession(null);
     if (next !== "search") {
       setActiveSearchQuery("");
     }
     setCurrentView(next);
-    const targetPath = VIEW_PATHS[next];
+    const targetPath = customPath || VIEW_PATHS[next];
+    setRoutePath(targetPath);
     if (window.location.pathname !== targetPath || window.location.search) {
       window.history.pushState(null, "", targetPath);
     }
@@ -420,6 +470,11 @@ export default function App() {
   const navigateByPath = useCallback(
     (path: string) => {
       const clean = path.split("?")[0].replace(/\/+$/, "") || "/";
+      const seoCollection = SEO_COLLECTION_MAP[clean];
+      if (seoCollection) {
+        switchView(seoCollection.view, seoCollection.path);
+        return;
+      }
       if (clean === "/movies") switchView("movie");
       else if (clean === "/series") switchView("series");
       else if (clean === "/anime") switchView("anime");
@@ -439,6 +494,7 @@ export default function App() {
       const next = parseLocationRoute();
       setPlayerSession(null);
       setCurrentView(next.view);
+      setRoutePath(next.routePath);
       if (next.view === "search" && next.query) {
         executeSearch(next.query, false);
       } else {
@@ -888,14 +944,18 @@ export default function App() {
                   <div className="stv-search-quick">
                     <span className="stv-search-quick-label">Try searching:</span>
                     {QUICK_SEARCH_TERMS.map((term) => (
-                      <button
+                      <a
                         key={term}
-                        type="button"
+                        href={`/search?q=${encodeURIComponent(term)}`}
                         className={`filter-chip${activeSearchQuery.toLowerCase() === term.toLowerCase() ? " on" : ""}`}
-                        onClick={() => executeSearch(term, true)}
+                        style={{ textDecoration: "none" }}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          executeSearch(term, true);
+                        }}
                       >
                         {term}
-                      </button>
+                      </a>
                     ))}
                   </div>
                 </div>
@@ -934,19 +994,45 @@ export default function App() {
                 )}
               </section>
             ) : currentView === "movie" || currentView === "series" || currentView === "anime" ? (
-              <CatalogBrowser
-                mode={currentView}
-                animeType={animeType}
-                onChangeAnimeType={setAnimeType}
-                isSaved={isSaved}
-                onToggleWatchlist={toggleWatchlist}
-                onOpenMedia={openMediaPlayer}
-                onOpenAnime={openAnimePlayer}
-              />
+              <>
+                {SEO_COLLECTION_MAP[routePath] && (
+                  <section className="stv-collection-intro">
+                    <h1>{SEO_COLLECTION_MAP[routePath].heading}</h1>
+                    <p>{SEO_COLLECTION_MAP[routePath].subtitle}</p>
+                    <nav className="stv-collection-links" aria-label="Related collections">
+                      {SEO_COLLECTIONS.filter((c) => c.path !== routePath).map((c) => (
+                        <a
+                          key={c.path}
+                          href={c.path}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            navigateByPath(c.path);
+                          }}
+                        >
+                          {c.heading}
+                        </a>
+                      ))}
+                    </nav>
+                  </section>
+                )}
+                <CatalogBrowser
+                  mode={currentView}
+                  animeType={animeType}
+                  onChangeAnimeType={setAnimeType}
+                  isSaved={isSaved}
+                  onToggleWatchlist={toggleWatchlist}
+                  onOpenMedia={openMediaPlayer}
+                  onOpenAnime={openAnimePlayer}
+                />
+              </>
             ) : currentView === "chat" ? (
               <CommunityChat onToast={setToast} />
             ) : currentView === "dmca" || currentView === "terms" || currentView === "privacy" ? (
-              <LegalDocumentView kind={currentView} onBackHome={() => switchView("all")} />
+              <LegalDocumentView
+                kind={currentView}
+                onBackHome={() => switchView("all")}
+                onNavigate={navigateByPath}
+              />
             ) : (
               <section className="stv-shelf">
                 <div className="stv-shelf-head">

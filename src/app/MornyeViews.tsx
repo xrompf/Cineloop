@@ -1,5 +1,6 @@
 import type { MouseEvent } from "react";
 import content from "./mornye-content.json";
+import { SEO_COLLECTIONS } from "./seoRoutes";
 
 export type LegalDocKind = "dmca" | "terms" | "privacy";
 
@@ -83,6 +84,24 @@ export function MornyeFooter({ onNavigate }: { onNavigate: (path: string) => voi
                   Search
                 </a>
               </li>
+              <li>
+                <a href="/sitemap.xml" target="_blank" rel="noopener">
+                  Sitemap
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <h4>Popular Guides</h4>
+            <ul className="foot-seo-links">
+              {SEO_COLLECTIONS.map((col) => (
+                <li key={col.path}>
+                  <a href={col.path} onClick={(e) => handleLink(e, col.path)}>
+                    {col.heading}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
@@ -109,10 +128,18 @@ export function MornyeFooter({ onNavigate }: { onNavigate: (path: string) => voi
 export function LegalDocumentView({
   kind,
   onBackHome,
+  onNavigate,
 }: {
   kind: LegalDocKind;
   onBackHome: () => void;
+  onNavigate: (path: string) => void;
 }) {
+  const handleLink = (e: MouseEvent<HTMLAnchorElement>, path: string) => {
+    e.preventDefault();
+    onNavigate(path);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
     <section className="stv-legal-page" aria-label="Legal information">
       <div className="stv-legal-head">
@@ -182,6 +209,27 @@ export function LegalDocumentView({
           </p>
         </article>
       )}
+
+      <nav className="stv-legal-crosslinks" aria-label="Browse CouchLoop">
+        <a href="/movies" onClick={(e) => handleLink(e, "/movies")}>
+          Browse Movies
+        </a>
+        <a href="/series" onClick={(e) => handleLink(e, "/series")}>
+          Browse TV Series
+        </a>
+        <a href="/anime" onClick={(e) => handleLink(e, "/anime")}>
+          Browse Anime
+        </a>
+        <a href="/free-anime-malayalam" onClick={(e) => handleLink(e, "/free-anime-malayalam")}>
+          Free Anime Malayalam
+        </a>
+        <a href="/free-movies-in-english" onClick={(e) => handleLink(e, "/free-movies-in-english")}>
+          Free Movies in English
+        </a>
+        <a href="/best-free-movies-2026" onClick={(e) => handleLink(e, "/best-free-movies-2026")}>
+          Best Free Movies 2026
+        </a>
+      </nav>
     </section>
   );
 }
