@@ -12,12 +12,12 @@ import {
 } from "../shuttletv/catalog";
 import { CatalogBrowser } from "../shuttletv/components/CatalogBrowser";
 import { HeroBillboard } from "../shuttletv/components/HeroBillboard";
-import { LandscapeShowCard, PosterCard, PosterShelf, Top10Shelf } from "../shuttletv/components/MediaCard";
+import { LandscapeShowCard, PosterCard, PosterShelf } from "../shuttletv/components/MediaCard";
 import { PlayerWorkspace, type PlayerSession } from "../shuttletv/components/PlayerWorkspace";
 import type { AnimeItem, HeroSpotlight, MediaItem, NavView, WatchlistItem } from "../shuttletv/types";
 import { CommunityChat } from "../chat/CommunityChat";
 import { DICTS, type Dict } from "./i18n";
-import { MornyeFooter } from "./MornyeViews";
+import { LegalDocumentView, MornyeFooter } from "./MornyeViews";
 import { Button, Glyph, IconButton, Morph, prefersReducedMotion, Section, useCycle } from "./ui";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -75,6 +75,9 @@ const VIEW_PATHS: Record<NavView, string> = {
   search: "/search",
   list: "/list",
   chat: "/community-chat",
+  dmca: "/dmca",
+  terms: "/terms",
+  privacy: "/privacy",
 };
 
 const QUICK_SEARCH_TERMS = ["Dune", "Breaking Bad", "Interstellar", "Attack on Titan", "Oppenheimer", "Solo Leveling"];
@@ -89,6 +92,9 @@ function parseLocationRoute(): { view: NavView; query: string } {
   if (path === "/anime") return { view: "anime", query: "" };
   if (path === "/community-chat" || path === "/chat") return { view: "chat", query: "" };
   if (path === "/watchlist" || path === "/list") return { view: "list", query: "" };
+  if (path === "/dmca") return { view: "dmca", query: "" };
+  if (path === "/terms") return { view: "terms", query: "" };
+  if (path === "/privacy") return { view: "privacy", query: "" };
   if (path === "/search") return { view: "search", query: q };
   if (q) return { view: "search", query: q };
   return { view: "all", query: "" };
@@ -224,6 +230,15 @@ export default function App() {
     } else if (currentView === "chat") {
       pageTitle = "Community Chat – Live Rooms & Profiles | CouchLoop";
       pageDesc = "Join real-time community channels, reply to threads, and connect with members on CouchLoop.";
+    } else if (currentView === "dmca") {
+      pageTitle = "DMCA / Copyright Removal | CouchLoop";
+      pageDesc = "Read CouchLoop's Third-Party Content Disclaimer and DMCA link removal information.";
+    } else if (currentView === "terms") {
+      pageTitle = "Terms of Service | CouchLoop";
+      pageDesc = "Review the Terms of Service governing use of CouchLoop.";
+    } else if (currentView === "privacy") {
+      pageTitle = "Privacy Policy | CouchLoop";
+      pageDesc = "Learn how CouchLoop handles local preferences, community chat data, and external links.";
     }
 
     document.title = pageTitle;
@@ -272,7 +287,8 @@ export default function App() {
   }, []);
 
   // GSAP sliding navbar active pill indicator
-  const showActiveNav = !playerSession && currentView !== "search";
+  const showActiveNav =
+    !playerSession && ["all", "movie", "series", "anime", "list", "chat"].includes(currentView);
   useEffect(() => {
     const bg = navBgRef.current;
     if (!bg) return;
@@ -410,6 +426,9 @@ export default function App() {
       else if (clean === "/community-chat" || clean === "/chat") switchView("chat");
       else if (clean === "/search") switchView("search");
       else if (clean === "/watchlist" || clean === "/list") switchView("list");
+      else if (clean === "/dmca") switchView("dmca");
+      else if (clean === "/terms") switchView("terms");
+      else if (clean === "/privacy") switchView("privacy");
       else switchView("all");
     },
     [switchView],
@@ -535,8 +554,8 @@ export default function App() {
       const poster = a.coverImage?.large || "";
       pool.push({
         title,
-        meta: `${eps} Episodes · Anime · MegaPlay`,
-        summary: "Watch subtitled or dubbed anime streams instantly via MegaPlay.",
+        meta: `${eps} Episodes · Anime`,
+        summary: "Watch subtitled or dubbed anime streams instantly across multiple servers.",
         backdrop: a.bannerImage || poster,
         poster,
         raw: { id: a.id, name: title, kind: "anime", episodes: eps, poster },
@@ -631,7 +650,9 @@ export default function App() {
               >
                 <span className="nav-item-label" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                   <span>{item.label}</span>
-                  {typeof item.badge === "number" && <span className="stv-nav-badge">{item.badge}</span>}
+                  {typeof item.badge === "number" && item.badge > 0 && (
+                    <span className="stv-nav-badge">{item.badge}</span>
+                  )}
                 </span>
               </a>
             );
@@ -731,21 +752,6 @@ export default function App() {
                 <section className="stv-shelf">
                   <div className="stv-shelf-head">
                     <h2>
-                      <em>Top 10</em> movies
-                    </h2>
-                  </div>
-                  <Top10Shelf
-                    items={movies}
-                    isSaved={isSaved}
-                    onToggleWatchlist={toggleWatchlist}
-                    onOpenMedia={openMediaPlayer}
-                    onOpenAnime={openAnimePlayer}
-                  />
-                </section>
-
-                <section className="stv-shelf">
-                  <div className="stv-shelf-head">
-                    <h2>
                       <em>Trending</em> series
                     </h2>
                     <button type="button" className="stv-shelf-link" onClick={() => switchView("series")}>
@@ -756,21 +762,6 @@ export default function App() {
                     </button>
                   </div>
                   <PosterShelf
-                    items={series}
-                    isSaved={isSaved}
-                    onToggleWatchlist={toggleWatchlist}
-                    onOpenMedia={openMediaPlayer}
-                    onOpenAnime={openAnimePlayer}
-                  />
-                </section>
-
-                <section className="stv-shelf">
-                  <div className="stv-shelf-head">
-                    <h2>
-                      <em>Top 10</em> shows
-                    </h2>
-                  </div>
-                  <Top10Shelf
                     items={series}
                     isSaved={isSaved}
                     onToggleWatchlist={toggleWatchlist}
@@ -821,23 +812,6 @@ export default function App() {
                     </div>
                   )}
                 </section>
-
-                {anime.length > 0 && (
-                  <section className="stv-shelf">
-                    <div className="stv-shelf-head">
-                      <h2>
-                        <em>Top 10</em> anime
-                      </h2>
-                    </div>
-                    <Top10Shelf
-                      items={anime}
-                      isSaved={isSaved}
-                      onToggleWatchlist={toggleWatchlist}
-                      onOpenMedia={openMediaPlayer}
-                      onOpenAnime={openAnimePlayer}
-                    />
-                  </section>
-                )}
 
                 <section className="stv-shelf">
                   <div className="stv-shelf-head">
@@ -971,6 +945,8 @@ export default function App() {
               />
             ) : currentView === "chat" ? (
               <CommunityChat onToast={setToast} />
+            ) : currentView === "dmca" || currentView === "terms" || currentView === "privacy" ? (
+              <LegalDocumentView kind={currentView} onBackHome={() => switchView("all")} />
             ) : (
               <section className="stv-shelf">
                 <div className="stv-shelf-head">

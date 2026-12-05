@@ -39,6 +39,21 @@ const ROUTES = [
     title: "Search Movies, Series & Anime | CouchLoop",
     desc: "Search thousands of movies, TV series, and anime titles instantly on CouchLoop.",
   },
+  {
+    slug: "dmca",
+    title: "DMCA / Copyright Removal | CouchLoop",
+    desc: "Read CouchLoop's Third-Party Content Disclaimer and DMCA link removal information.",
+  },
+  {
+    slug: "terms",
+    title: "Terms of Service | CouchLoop",
+    desc: "Review the Terms of Service governing use of CouchLoop.",
+  },
+  {
+    slug: "privacy",
+    title: "Privacy Policy | CouchLoop",
+    desc: "Learn how CouchLoop handles local preferences, community chat data, and external links.",
+  },
 ];
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

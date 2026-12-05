@@ -35,4 +35,19 @@
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
+  <url>
+    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/dmca</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/terms</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://ais-pre-ecwrb2utt5vnd6wee3sdbh-323283199285.europe-west2.run.app/privacy</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
 </urlset>

@@ -1,4 +1,4 @@
-export type NavView = "all" | "movie" | "series" | "anime" | "search" | "list" | "chat";
+export type NavView = "all" | "movie" | "series" | "anime" | "search" | "list" | "chat" | "dmca" | "terms" | "privacy";
 
 export type MediaType = "movie" | "series";
 
