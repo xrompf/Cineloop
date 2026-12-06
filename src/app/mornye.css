@@ -82,6 +82,13 @@
   line-height: 1.05;
 }
 
+.nav-item-icon {
+  width: 20px;
+  height: 20px;
+  display: block;
+  flex-shrink: 0;
+}
+
 .nav-item-label .ms {
   font-family: "Material Symbols Rounded", sans-serif;
   font-weight: 400;

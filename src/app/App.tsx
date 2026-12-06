@@ -19,6 +19,7 @@ import type { AnimeItem, HeroSpotlight, MediaItem, NavView, WatchlistItem } from
 import { CommunityChat } from "../chat/CommunityChat";
 import { DICTS, type Dict } from "./i18n";
 import { LegalDocumentView, MornyeFooter } from "./MornyeViews";
+import { DockNavIcon, type DockIconId } from "./NavIcons";
 import { SEO_COLLECTIONS, SEO_COLLECTION_MAP } from "./seoRoutes";
 import { Button, Glyph, IconButton, Morph, prefersReducedMotion, Section, useCycle } from "./ui";
 
@@ -737,13 +738,13 @@ export default function App() {
     }
   };
 
-  const navItems: { id: NavView; label: string; icon: string; badge?: number }[] = [
-    { id: "all", label: "Home", icon: "home" },
-    { id: "movie", label: "Movies", icon: "movie" },
-    { id: "series", label: "Series", icon: "tv" },
-    { id: "anime", label: "Anime", icon: "animation" },
-    { id: "list", label: "List", icon: "format_list_bulleted", badge: watchlist.length },
-    { id: "chat", label: "Chat", icon: "chat_bubble" },
+  const navItems: { id: DockIconId; label: string; badge?: number }[] = [
+    { id: "all", label: "Home" },
+    { id: "movie", label: "Movies" },
+    { id: "series", label: "Series" },
+    { id: "anime", label: "Anime" },
+    { id: "list", label: "List", badge: watchlist.length },
+    { id: "chat", label: "Chat" },
   ];
 
   const isHomeCatalog = !playerSession && currentView === "all";
@@ -1164,9 +1165,7 @@ export default function App() {
                 <span className="stv-nav-badge">{item.badge}</span>
               )}
               <span className="nav-item-label">
-                <span className="ms" aria-hidden="true">
-                  {item.icon}
-                </span>
+                <DockNavIcon id={item.id} active={active} />
                 <span>{item.label}</span>
               </span>
             </a>
