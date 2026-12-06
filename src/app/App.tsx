@@ -363,7 +363,7 @@ export default function App() {
       navEl.scrollTo({ left: targetLeft, behavior: prefersReducedMotion() ? "auto" : "smooth" });
     }
     if (prefersReducedMotion()) {
-      gsap.set(bg, { x, width, opacity: 1, scaleX: 1, scaleY: 1 });
+      gsap.set(bg, { x, width, opacity: 1 });
     } else {
       gsap.to(bg, {
         x,
@@ -372,11 +372,6 @@ export default function App() {
         duration: 0.44,
         ease: "back.out(1.45)",
       });
-      gsap.fromTo(
-        bg,
-        { scaleX: 1.08, scaleY: 0.92 },
-        { scaleX: 1, scaleY: 1, duration: 0.52, ease: "elastic.out(1, 0.55)" },
-      );
     }
   }, [currentView, showActiveNav, watchlist.length, wide]);
 
