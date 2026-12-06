@@ -71,6 +71,14 @@ interface ServerDef {
 const STREAM_SERVERS: ServerDef[] = [
   // Recommended / clean servers
   {
+    id: "cinesrc",
+    label: "CineSrc",
+    meta: "Standard · Multi-Sub",
+    category: "recommended",
+    supportsOriginalAudio: true,
+    supportsMultiSub: true,
+  },
+  {
     id: "best",
     label: "Best Server",
     meta: "Auto HD · Multi-Sub",
@@ -82,14 +90,6 @@ const STREAM_SERVERS: ServerDef[] = [
     id: "vidlux",
     label: "VidLux",
     meta: "Fast · Multi-Sub",
-    category: "recommended",
-    supportsOriginalAudio: true,
-    supportsMultiSub: true,
-  },
-  {
-    id: "cinesrc",
-    label: "CineSrc",
-    meta: "Direct · Multi-Sub",
     category: "recommended",
     supportsOriginalAudio: true,
     supportsMultiSub: true,
@@ -293,7 +293,7 @@ export function PlayerWorkspace({
   onChangeAnimeType,
   onClose,
 }: PlayerWorkspaceProps) {
-  const [movieServer, setMovieServer] = useState<ServerId>("best");
+  const [movieServer, setMovieServer] = useState<ServerId>("cinesrc");
   const [animeServer, setAnimeServer] = useState<ServerId>("megaplay");
   const [serverTab, setServerTab] = useState<ServerTab>("all");
   const [standardExpanded, setStandardExpanded] = useState(true);
