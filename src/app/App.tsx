@@ -295,14 +295,14 @@ export default function App() {
     [applyPaletteToRoot, dark, scheme, seed, theme],
   );
 
-  // Dynamic SEO metadata, canonical URL & Breadcrumb JSON-LD
+  // Dynamic SEO metadata, canonical URL & Schema.org JSON-LD
   useEffect(() => {
     const seoRoute = playerSession ? undefined : SEO_ROUTE_BY_PATH[routePath];
-    let pageTitle = "CouchLoop – Best Free Movies Website 2026, Series & Anime";
+    let pageTitle = "CouchLoop – Watch Free Movies Online HD, TV Shows & Anime";
     let pageDesc =
-      "Stream free movies in English, free anime in Malayalam and global languages, and HD TV series on CouchLoop—the best free movies website 2026.";
+      "Watch free movies online in HD, binge TV shows, and stream anime sub & dub in English and Malayalam on CouchLoop—fast servers, zero sign-up.";
     let pageKeywords =
-      "best free movies website 2026, free movies in English, free anime Malayalam, Malayalam anime sub dub, free TV series online, watch free movies HD, CouchLoop";
+      "watch movies online free, free movies online, best free movies website 2026, watch full movies online free, 1080p HD movies no sign up, free movies in English, watch anime online free, free anime sub and dub, free anime Malayalam, Malayalam anime sub dub, free TV series online, watch TV shows free HD, fmovies, fmoviesto3, fmovies alternative, aniwaves, aniwave, aniwaves alternative, shuttletv, shuttletv.pk, shuttletv alternative, Hindi dubbed movies, Tamil Telugu anime, CouchLoop";
     let crumbName = "Home";
     const resolvedPath = seoRoute ? seoRoute.path : VIEW_PATHS[currentView];
 
@@ -310,6 +310,7 @@ export default function App() {
       const playingTitle = playerSession.kind === "media" ? playerSession.item.name : playerSession.title;
       pageTitle = `${playingTitle} – Watch Free HD on CouchLoop`;
       pageDesc = `Stream ${playingTitle} in HD with instant episode, language, and server switching on CouchLoop.`;
+      pageKeywords = `watch ${playingTitle} online free, stream ${playingTitle} HD, ${playingTitle} sub dub, CouchLoop`;
       crumbName = playingTitle;
     } else if (seoRoute) {
       pageTitle = seoRoute.title;
@@ -326,16 +327,24 @@ export default function App() {
       crumbName = activeSearchQuery ? `Search: ${activeSearchQuery}` : "Search";
     } else if (currentView === "movie") {
       pageTitle = "Free Movies in English & HD Films 2026 | CouchLoop";
-      pageDesc = "Explore trending and top-rated free movies in English and global languages on CouchLoop.";
+      pageDesc =
+        "Watch trending and top-rated free movies online in HD in English and global languages on CouchLoop with fast servers and zero sign-up.";
+      pageKeywords =
+        "free movies online, watch movies online free, free movies in English, 1080p HD movies, fmovies alternative, shuttletv alternative, CouchLoop";
       crumbName = "Movies";
     } else if (currentView === "series") {
       pageTitle = "Free TV Series Online – Popular Shows HD | CouchLoop";
-      pageDesc = "Watch free TV series online across drama, sci-fi, crime, action, and comedy on CouchLoop.";
+      pageDesc =
+        "Watch free TV series online in HD across drama, sci-fi, crime, action, and comedy with instant season and episode switching on CouchLoop.";
+      pageKeywords =
+        "free TV series online, watch TV shows free HD, stream full seasons online, Netflix Prime Disney series free, CouchLoop";
       crumbName = "TV Series";
     } else if (currentView === "anime") {
       pageTitle = "Free Anime Malayalam, Sub & Dub Streaming | CouchLoop";
       pageDesc =
-        "Stream popular subtitled and dubbed anime including Malayalam, English, and Japanese audio on CouchLoop.";
+        "Watch anime online free in HD with Sub & Dub, Malayalam subtitles, English audio, and daily catalog updates on CouchLoop.";
+      pageKeywords =
+        "watch anime online free, free anime Malayalam, anime sub and dub, aniwaves alternative, aniwave HD anime, CouchLoop";
       crumbName = "Anime";
     } else if (currentView === "list") {
       pageTitle = "My Watchlist – Saved Movies & Anime | CouchLoop";
@@ -386,8 +395,10 @@ export default function App() {
     setMeta("property", "og:url", canonicalUrl);
     setMeta("property", "og:title", pageTitle);
     setMeta("property", "og:description", pageDesc);
+    setMeta("property", "og:image", `${origin}/favicon.svg`);
     setMeta("name", "twitter:title", pageTitle);
     setMeta("name", "twitter:description", pageDesc);
+    setMeta("name", "twitter:image", `${origin}/favicon.svg`);
 
     const crumbs =
       resolvedPath === "/"
@@ -404,10 +415,24 @@ export default function App() {
       ld.type = "application/ld+json";
       document.head.appendChild(ld);
     }
+    const graph: Record<string, unknown>[] = [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: crumbs,
+      },
+    ];
+    if (seoRoute || currentView === "movie" || currentView === "series" || currentView === "anime") {
+      graph.push({
+        "@type": "CollectionPage",
+        name: pageTitle,
+        description: pageDesc,
+        url: canonicalUrl,
+        isPartOf: { "@type": "WebSite", name: "CouchLoop", url: `${origin}/` },
+      });
+    }
     ld.textContent = JSON.stringify({
       "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      itemListElement: crumbs,
+      "@graph": graph,
     });
   }, [currentView, routePath, activeSearchQuery, playerSession]);
 

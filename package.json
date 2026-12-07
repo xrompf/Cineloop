@@ -7,6 +7,7 @@
     "assets": "node scripts/assets.mjs",
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "node scripts/assets.mjs && tsc --noEmit && vite build && node scripts/prerender-routes.mjs",
+    "indexnow": "node scripts/indexnow.mjs",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "lint": "tsc --noEmit"
   },
