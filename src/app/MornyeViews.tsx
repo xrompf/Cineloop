@@ -83,6 +83,11 @@ export function MornyeFooter({ onNavigate }: { onNavigate: (path: string) => voi
                 </a>
               </li>
               <li>
+                <a href="/promo" onClick={(e) => go(e, "/promo")}>
+                  Video Ad
+                </a>
+              </li>
+              <li>
                 <a href="/sitemap.xml" target="_blank" rel="noopener">
                   Sitemap
                 </a>
@@ -120,6 +125,54 @@ export function MornyeFooter({ onNavigate }: { onNavigate: (path: string) => voi
         </div>
       </footer>
     </div>
+  );
+}
+
+export function PromoAdView({ onBackHome }: { onBackHome: () => void }) {
+  return (
+    <section className="stv-legal-page" style={{ maxWidth: 960 }} aria-label="CouchLoop Promo Video Ad">
+      <div className="stv-legal-head">
+        <div>
+          <span className="kicker">Promo Video Ad</span>
+          <h1 style={{ margin: "6px 0 0", fontSize: "clamp(24px, 3vw, 34px)", lineHeight: 1.15 }}>
+            <LucidWords text="CouchLoop Launch Ad (16s HD)" swap />
+          </h1>
+        </div>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <a href="/couchloop-ad.mp4" download="couchloop-ad.mp4" className="btn filled" style={{ textDecoration: "none" }}>
+            <span className="ms">download</span>
+            <span>Download MP4</span>
+          </a>
+          <button type="button" className="btn tonal" onClick={onBackHome}>
+            <span className="ms">arrow_back</span>
+            <span>Back to Home</span>
+          </button>
+        </div>
+      </div>
+
+      <div
+        className="stv-legal-card"
+        style={{
+          padding: 14,
+          overflow: "hidden",
+        }}
+      >
+        <video
+          src="/couchloop-ad.mp4"
+          controls
+          autoPlay
+          loop
+          playsInline
+          style={{
+            width: "100%",
+            aspectRatio: "16 / 9",
+            borderRadius: 18,
+            display: "block",
+            background: "#09070d",
+          }}
+        />
+      </div>
+    </section>
   );
 }
 

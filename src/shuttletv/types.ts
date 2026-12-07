@@ -6,6 +6,7 @@ export type NavView =
   | "search"
   | "list"
   | "chat"
+  | "promo"
   | "dmca"
   | "terms"
   | "privacy";

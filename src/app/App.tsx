@@ -36,7 +36,7 @@ import type {
 import { CommunityChat } from "../chat/CommunityChat";
 import { DICTS, type Dict } from "./i18n";
 import { LucidHeading, LucidWords } from "./lucidMotion";
-import { LegalView, MornyeFooter } from "./MornyeViews";
+import { LegalView, MornyeFooter, PromoAdView } from "./MornyeViews";
 import { NavIcon } from "./NavIcons";
 import { SEO_ROUTES, SEO_ROUTE_BY_PATH } from "./seoRoutes";
 import { Button, Glyph, IconButton, Morph, prefersReducedMotion, Section, useCycle } from "./ui";
@@ -96,6 +96,7 @@ const VIEW_PATHS: Record<NavView, string> = {
   search: "/search",
   list: "/list",
   chat: "/community-chat",
+  promo: "/promo",
   dmca: "/dmca",
   terms: "/terms",
   privacy: "/privacy",
@@ -120,6 +121,7 @@ function parseLocationRoute(): { view: NavView; query: string; routePath: string
     return { view: "chat", query: "", routePath: "/community-chat" };
   }
   if (path === "/watchlist" || path === "/list") return { view: "list", query: "", routePath: "/list" };
+  if (path === "/promo" || path === "/ad") return { view: "promo", query: "", routePath: "/promo" };
   if (path === "/dmca") return { view: "dmca", query: "", routePath: "/dmca" };
   if (path === "/terms") return { view: "terms", query: "", routePath: "/terms" };
   if (path === "/privacy") return { view: "privacy", query: "", routePath: "/privacy" };
@@ -354,6 +356,10 @@ export default function App() {
       pageTitle = "Community Chat – Live Rooms & Profiles | CouchLoop";
       pageDesc = "Join real-time community channels, reply to threads, and connect with members on CouchLoop.";
       crumbName = "Community Chat";
+    } else if (currentView === "promo") {
+      pageTitle = "CouchLoop Promo Video Ad (16s HD) | CouchLoop";
+      pageDesc = "Watch and download the official 16-second HD CouchLoop promo video ad featuring movies, TV series, and anime streaming.";
+      crumbName = "Promo Video Ad";
     } else if (currentView === "dmca") {
       pageTitle = "DMCA / Copyright Removal | CouchLoop";
       pageDesc = "Read CouchLoop's Third-Party Content Disclaimer and DMCA link removal information.";
@@ -654,6 +660,7 @@ export default function App() {
       else if (clean === "/community-chat" || clean === "/chat") switchView("chat");
       else if (clean === "/search") switchView("search");
       else if (clean === "/watchlist" || clean === "/list") switchView("list");
+      else if (clean === "/promo" || clean === "/ad") switchView("promo");
       else if (clean === "/dmca") switchView("dmca");
       else if (clean === "/terms") switchView("terms");
       else if (clean === "/privacy") switchView("privacy");
@@ -1209,6 +1216,8 @@ export default function App() {
               </>
             ) : currentView === "chat" ? (
               <CommunityChat onToast={setToast} />
+            ) : currentView === "promo" ? (
+              <PromoAdView onBackHome={() => switchView("all")} />
             ) : currentView === "dmca" || currentView === "terms" || currentView === "privacy" ? (
               <LegalView
                 kind={currentView}
