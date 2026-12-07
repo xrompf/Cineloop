@@ -1,5 +1,6 @@
 import gsap from "gsap";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { LucidHeading, LucidWords } from "../../app/lucidMotion";
 import { prefersReducedMotion } from "../../app/ui";
 import {
   ANIME_GENRES,
@@ -9,23 +10,21 @@ import {
   fetchPlatformAnime,
   fetchPlatformMovies,
   fetchPlatformSeries,
-  getInitialPlatformAnime,
-  getInitialPlatformMovies,
-  getInitialPlatformSeries,
+  getPlatformAnimeFallbacks,
+  getPlatformMovieFallbacks,
+  getPlatformSeriesFallbacks,
   MOVIE_GENRES,
   MOVIE_PLATFORMS,
   MOVIE_YEARS,
   SERIES_GENRES,
+  SERIES_PLATFORMS,
   SERIES_YEARS,
-  STREAMING_PLATFORMS,
-  type AnimePlatformId,
   type AnimeSort,
   type CinemetaSort,
-  type StreamingPlatformId,
 } from "../catalog";
-import type { AnimeItem, MediaItem, WatchlistItem } from "../types";
+import type { MediaItem, WatchlistItem } from "../types";
 import { PosterCard, type CatalogCardItem } from "./MediaCard";
-import { PlatformDropdown, type PlatformOptionItem, type PlatformPickerValue } from "./StreamingNetworkShelf";
+import { PlatformDropdown } from "./StreamingNetworkShelf";
 
 interface CatalogBrowserProps {
   mode: "movie" | "series" | "anime";
@@ -54,7 +53,6 @@ function buildPageButtons(current: number, knownLastPage: number | null, hasNext
     return pages;
   }
 
-  // Open-ended catalog (Cinemeta skip): show window around current page
   pages.push(1);
   if (current > 4) pages.push("...");
   const start = Math.max(2, current - 2);
@@ -81,8 +79,8 @@ export function CatalogBrowser({
   const [animeSort, setAnimeSort] = useState<AnimeSort>("POPULARITY_DESC");
   const [genre, setGenre] = useState<string>("All");
   const [year, setYear] = useState<string>("2025");
-  const [platformFilter, setPlatformFilter] = useState<PlatformPickerValue>("all");
-  const [platformMenuOpen, setPlatformMenuOpen] = useState(false);
+  const [platformId, setPlatformId] = useState<string>("all");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const [items, setItems] = useState<CatalogCardItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -93,23 +91,22 @@ export function CatalogBrowser({
   const gridRef = useRef<HTMLDivElement>(null);
   const topAnchorRef = useRef<HTMLElement>(null);
 
-  const platformOptions: PlatformOptionItem[] = useMemo(() => {
-    const base: PlatformOptionItem[] = [{ id: "all", name: "All platforms" }];
+  const platformOptions = useMemo(() => {
+    const base = [{ id: "all", name: "All platforms" }];
     if (mode === "anime") {
       return [...base, ...ANIME_PLATFORMS.map((p) => ({ id: p.id, name: p.name }))];
     }
-    const list = mode === "movie" ? MOVIE_PLATFORMS : STREAMING_PLATFORMS;
+    const list = mode === "movie" ? MOVIE_PLATFORMS : SERIES_PLATFORMS;
     return [...base, ...list.map((p) => ({ id: p.id, name: p.name }))];
   }, [mode]);
 
-  // Reset to page 1 and default filters when switching between Movies / Series / Anime tabs
   useEffect(() => {
     setPage(1);
     setJumpInput("1");
     setGenre("All");
     setMediaSort("top");
     setAnimeSort("POPULARITY_DESC");
-    setPlatformFilter("all");
+    setPlatformId("all");
     setLastPage(null);
     setTotalCount(null);
   }, [mode]);
@@ -122,72 +119,70 @@ export function CatalogBrowser({
     let cancelled = false;
 
     const run = async () => {
-      if (platformFilter !== "all") {
+      if (platformId !== "all") {
         setLastPage(1);
         setHasNextPage(false);
         if (mode === "anime") {
-          const initial = getInitialPlatformAnime(platformFilter as AnimePlatformId);
-          setItems(initial);
-          setTotalCount(initial.length);
+          const fb = getPlatformAnimeFallbacks(platformId);
+          setItems(fb);
+          setTotalCount(fb.length);
           setLoading(false);
-          const hydrated = await fetchPlatformAnime(platformFilter as AnimePlatformId);
+          const fresh = await fetchPlatformAnime(platformId);
           if (cancelled) return;
-          setItems(hydrated);
-          setTotalCount(hydrated.length);
+          setItems(fresh);
+          setTotalCount(fresh.length);
         } else if (mode === "movie") {
-          const initial = getInitialPlatformMovies(platformFilter as StreamingPlatformId);
-          setItems(initial);
-          setTotalCount(initial.length);
+          const fb = getPlatformMovieFallbacks(platformId);
+          setItems(fb);
+          setTotalCount(fb.length);
           setLoading(false);
-          const hydrated = await fetchPlatformMovies(platformFilter as StreamingPlatformId);
+          const fresh = await fetchPlatformMovies(platformId);
           if (cancelled) return;
-          setItems(hydrated);
-          setTotalCount(hydrated.length);
+          setItems(fresh);
+          setTotalCount(fresh.length);
         } else {
-          const initial = getInitialPlatformSeries(platformFilter as StreamingPlatformId);
-          setItems(initial);
-          setTotalCount(initial.length);
+          const fb = getPlatformSeriesFallbacks(platformId);
+          setItems(fb);
+          setTotalCount(fb.length);
           setLoading(false);
-          const hydrated = await fetchPlatformSeries(platformFilter as StreamingPlatformId);
+          const fresh = await fetchPlatformSeries(platformId);
           if (cancelled) return;
-          setItems(hydrated);
-          setTotalCount(hydrated.length);
+          setItems(fresh);
+          setTotalCount(fresh.length);
         }
-        return;
-      }
-
-      setLoading(true);
-      if (mode === "anime") {
-        const res = await fetchAnimePage({ page, sort: animeSort, genre });
-        if (cancelled) return;
-        setItems(res.items);
-        setHasNextPage(res.hasNextPage);
-        setLastPage(res.lastPage || 1);
-        setTotalCount(res.total || null);
       } else {
-        const res = await fetchMediaPage({
-          type: mode,
-          page,
-          sort: mediaSort,
-          genre,
-          year,
-        });
-        if (cancelled) return;
-        setItems(res.items);
-        setHasNextPage(res.hasNextPage);
-        setLastPage(null);
-        setTotalCount(null);
+        setLoading(true);
+        if (mode === "anime") {
+          const res = await fetchAnimePage({ page, sort: animeSort, genre });
+          if (cancelled) return;
+          setItems(res.items);
+          setHasNextPage(res.hasNextPage);
+          setLastPage(res.lastPage || 1);
+          setTotalCount(res.total || null);
+        } else {
+          const res = await fetchMediaPage({
+            type: mode,
+            page,
+            sort: mediaSort,
+            genre,
+            year,
+          });
+          if (cancelled) return;
+          setItems(res.items);
+          setHasNextPage(res.hasNextPage);
+          setLastPage(null);
+          setTotalCount(null);
+        }
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     run();
     return () => {
       cancelled = true;
     };
-  }, [mode, page, mediaSort, animeSort, genre, year, platformFilter]);
+  }, [mode, page, mediaSort, animeSort, genre, year, platformId]);
 
-  // GSAP stagger reveal on grid posters when page loads
   useEffect(() => {
     if (loading || !gridRef.current || prefersReducedMotion()) return;
     const cards = gridRef.current.querySelectorAll(".stv-card");
@@ -210,27 +205,6 @@ export function CatalogBrowser({
     };
   }, [loading, items, page, mode]);
 
-  // GSAP text entrance for catalog browser title on tab switch
-  useEffect(() => {
-    if (!topAnchorRef.current || prefersReducedMotion()) return;
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        ".stv-shelf-head h2, .stv-page-pill",
-        { y: 16, opacity: 0, filter: "blur(5px)" },
-        {
-          y: 0,
-          opacity: 1,
-          filter: "blur(0px)",
-          duration: 0.48,
-          stagger: 0.07,
-          ease: "power3.out",
-          clearProps: "transform,filter",
-        },
-      );
-    }, topAnchorRef);
-    return () => ctx.revert();
-  }, [mode]);
-
   const goToPage = useCallback(
     (nextPage: number) => {
       const clamped = Math.max(1, lastPage ? Math.min(lastPage, nextPage) : nextPage);
@@ -241,7 +215,6 @@ export function CatalogBrowser({
     [page, lastPage],
   );
 
-  // Keyboard Left / Right page flipping when not typing
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -361,26 +334,28 @@ export function CatalogBrowser({
 
   const headingLabel = mode === "movie" ? "Movies" : mode === "series" ? "Series" : "Anime";
   const pageStatus =
-    platformFilter !== "all"
-      ? `${items.length} curated picks`
-      : lastPage !== null
-        ? `Page ${page} of ${lastPage.toLocaleString()}${totalCount ? ` · ${totalCount.toLocaleString()} titles` : ""}`
-        : `Page ${page} · ${items.length} titles shown`;
+    platformId === "all"
+      ? lastPage === null
+        ? `Page ${page} · ${items.length} titles shown`
+        : `Page ${page} of ${lastPage.toLocaleString()}${totalCount ? ` · ${totalCount.toLocaleString()} titles` : ""}`
+      : `${items.length} curated picks`;
 
   return (
-    <section ref={topAnchorRef} className={`stv-shelf stv-platform-shelf${platformMenuOpen ? " menu-open" : ""}`}>
+    <section ref={topAnchorRef} className={`stv-shelf stv-platform-shelf${menuOpen ? " menu-open" : ""}`}>
       <div className="stv-shelf-head">
         <div className="stv-platform-picker">
-          <h2>{headingLabel} on</h2>
+          <LucidHeading key={mode}>
+            <LucidWords text={`${headingLabel} on`} />
+          </LucidHeading>
           <PlatformDropdown
-            value={platformFilter}
+            value={platformId}
             options={platformOptions}
             ariaLabel={`Filter ${headingLabel} by platform`}
-            onChange={(next) => {
-              setPlatformFilter(next);
+            onChange={(nextId) => {
+              setPlatformId(nextId);
               setPage(1);
             }}
-            onOpenChange={setPlatformMenuOpen}
+            onOpenChange={setMenuOpen}
           />
           <span className="stv-page-pill">{pageStatus}</span>
         </div>
@@ -388,7 +363,7 @@ export function CatalogBrowser({
         <div className="stv-browser-sorts">
           {mode === "anime" ? (
             <>
-              {platformFilter === "all" &&
+              {platformId === "all" &&
                 (
                   [
                     ["POPULARITY_DESC", "Popular"],
@@ -425,7 +400,7 @@ export function CatalogBrowser({
               </button>
             </>
           ) : (
-            platformFilter === "all" && (
+            platformId === "all" && (
               <>
                 {(
                   [
@@ -469,8 +444,7 @@ export function CatalogBrowser({
         </div>
       </div>
 
-      {/* Genre Strip (shown when browsing the full catalog) */}
-      {platformFilter === "all" && (mode === "anime" || mediaSort !== "year") && (
+      {platformId === "all" && (mode === "anime" || mediaSort !== "year") && (
         <div className="stv-genre-strip" role="region" aria-label="Filter by genre">
           {genres.map((g) => (
             <button
@@ -488,7 +462,7 @@ export function CatalogBrowser({
         </div>
       )}
 
-      {platformFilter === "all" && renderPagination("top")}
+      {platformId === "all" && renderPagination("top")}
 
       {loading ? (
         <div className="stv-empty">
@@ -513,7 +487,7 @@ export function CatalogBrowser({
         </div>
       )}
 
-      {platformFilter === "all" && renderPagination("bottom")}
+      {platformId === "all" && renderPagination("bottom")}
     </section>
   );
 }

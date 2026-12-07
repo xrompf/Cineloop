@@ -1,11 +1,10 @@
 import type { MouseEvent } from "react";
+import { LucidWords } from "./lucidMotion";
 import content from "./mornye-content.json";
-import { SEO_COLLECTIONS } from "./seoRoutes";
-
-export type LegalDocKind = "dmca" | "terms" | "privacy";
+import { SEO_ROUTES } from "./seoRoutes";
 
 export function MornyeFooter({ onNavigate }: { onNavigate: (path: string) => void }) {
-  const handleLink = (e: MouseEvent<HTMLAnchorElement>, path: string) => {
+  const go = (e: MouseEvent<HTMLAnchorElement>, path: string) => {
     e.preventDefault();
     onNavigate(path);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -24,24 +23,23 @@ export function MornyeFooter({ onNavigate }: { onNavigate: (path: string) => voi
       <footer>
         <div className="wrap foot">
           <div className="about">
-            <a className="brand" href="/" onClick={(e) => handleLink(e, "/")}>
+            <a className="brand" href="/" onClick={(e) => go(e, "/")}>
               <svg className="logo" viewBox="0 0 100 100" aria-hidden="true">
                 <use href="#sf-logo" />
               </svg>
               <b>CouchLoop</b>
             </a>
-
             <div className="foot-disclaimer">
               <span className="kicker">Disclaimer</span>
               <h3>Third-Party Content Disclaimer</h3>
               <p>
-                CouchLoop does not host, upload, or store any media files, video streams, or copyrighted material on
-                its own servers. Any media content available through the website is accessed from third-party servers,
-                APIs, or external sources. We do not control the underlying media files or the infrastructure where they
-                are hosted. Copyright holders seeking removal of the original media files should contact the relevant
-                third-party hosting provider responsible for serving that content. We can manage the links and listings
-                displayed on our own website and, upon receiving a relevant notification through the official process,
-                may disable or remove the corresponding links from our pages where appropriate.
+                CouchLoop does not host, upload, or store any media files, video streams, or copyrighted material on its
+                own servers. Any media content available through the website is accessed from third-party servers, APIs,
+                or external sources. We do not control the underlying media files or the infrastructure where they are
+                hosted. Copyright holders seeking removal of the original media files should contact the relevant
+                third-party hosting provider responsible for serving that content. We can manage the links and
+                listings displayed on our own website and, upon receiving a relevant notification through the official
+                process, may disable or remove the corresponding links from our pages where appropriate.
               </p>
             </div>
           </div>
@@ -50,37 +48,37 @@ export function MornyeFooter({ onNavigate }: { onNavigate: (path: string) => voi
             <h4>Explore</h4>
             <ul>
               <li>
-                <a href="/" onClick={(e) => handleLink(e, "/")}>
+                <a href="/" onClick={(e) => go(e, "/")}>
                   Home
                 </a>
               </li>
               <li>
-                <a href="/movies" onClick={(e) => handleLink(e, "/movies")}>
+                <a href="/movies" onClick={(e) => go(e, "/movies")}>
                   Movies
                 </a>
               </li>
               <li>
-                <a href="/series" onClick={(e) => handleLink(e, "/series")}>
+                <a href="/series" onClick={(e) => go(e, "/series")}>
                   Series
                 </a>
               </li>
               <li>
-                <a href="/anime" onClick={(e) => handleLink(e, "/anime")}>
+                <a href="/anime" onClick={(e) => go(e, "/anime")}>
                   Anime
                 </a>
               </li>
               <li>
-                <a href="/community-chat" onClick={(e) => handleLink(e, "/community-chat")}>
+                <a href="/community-chat" onClick={(e) => go(e, "/community-chat")}>
                   Chat
                 </a>
               </li>
               <li>
-                <a href="/list" onClick={(e) => handleLink(e, "/list")}>
+                <a href="/list" onClick={(e) => go(e, "/list")}>
                   List
                 </a>
               </li>
               <li>
-                <a href="/search" onClick={(e) => handleLink(e, "/search")}>
+                <a href="/search" onClick={(e) => go(e, "/search")}>
                   Search
                 </a>
               </li>
@@ -95,10 +93,10 @@ export function MornyeFooter({ onNavigate }: { onNavigate: (path: string) => voi
           <div>
             <h4>Popular Guides</h4>
             <ul className="foot-seo-links">
-              {SEO_COLLECTIONS.map((col) => (
-                <li key={col.path}>
-                  <a href={col.path} onClick={(e) => handleLink(e, col.path)}>
-                    {col.heading}
+              {SEO_ROUTES.map((route) => (
+                <li key={route.path}>
+                  <a href={route.path} onClick={(e) => go(e, route.path)}>
+                    {route.heading}
                   </a>
                 </li>
               ))}
@@ -109,13 +107,13 @@ export function MornyeFooter({ onNavigate }: { onNavigate: (path: string) => voi
         <div className="wrap legal">
           <span>© 2026 CouchLoop. All rights reserved.</span>
           <nav className="legal-links" aria-label="Legal">
-            <a href="/dmca" onClick={(e) => handleLink(e, "/dmca")}>
+            <a href="/dmca" onClick={(e) => go(e, "/dmca")}>
               DMCA / Copyright Removal
             </a>
-            <a href="/terms" onClick={(e) => handleLink(e, "/terms")}>
+            <a href="/terms" onClick={(e) => go(e, "/terms")}>
               Terms of Service
             </a>
-            <a href="/privacy" onClick={(e) => handleLink(e, "/privacy")}>
+            <a href="/privacy" onClick={(e) => go(e, "/privacy")}>
               Privacy Policy
             </a>
           </nav>
@@ -125,16 +123,16 @@ export function MornyeFooter({ onNavigate }: { onNavigate: (path: string) => voi
   );
 }
 
-export function LegalDocumentView({
+export function LegalView({
   kind,
   onBackHome,
   onNavigate,
 }: {
-  kind: LegalDocKind;
+  kind: "dmca" | "terms" | "privacy";
   onBackHome: () => void;
   onNavigate: (path: string) => void;
 }) {
-  const handleLink = (e: MouseEvent<HTMLAnchorElement>, path: string) => {
+  const go = (e: MouseEvent<HTMLAnchorElement>, path: string) => {
     e.preventDefault();
     onNavigate(path);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -152,7 +150,9 @@ export function LegalDocumentView({
 
       {kind === "dmca" ? (
         <article className="prose stv-legal-card">
-          <h1>DMCA / Copyright Removal</h1>
+          <h1 key="dmca-h1">
+            <LucidWords text="DMCA / Copyright Removal" swap />
+          </h1>
           <p>
             CouchLoop does not host, upload, or store any media files, video streams, or copyrighted material on its own
             servers. Any media content available through the website is accessed from third-party servers, APIs, or
@@ -166,15 +166,17 @@ export function LegalDocumentView({
           </p>
           <h2>Link &amp; Listing Removal</h2>
           <p>
-            We can manage the links and listings displayed on our own website and, upon receiving a relevant
-            notification through the official process, may disable or remove the corresponding links from our pages where
-            appropriate. Please include the exact title name, external reference ID, proof of copyright ownership or
-            authorization, and your contact information.
+            We can manage the links and listings displayed on our own website and, upon receiving a relevant notification
+            through the official process, may disable or remove the corresponding links from our pages where appropriate.
+            Please include the exact title name, external reference ID, proof of copyright ownership or authorization,
+            and your contact information.
           </p>
         </article>
       ) : kind === "terms" ? (
         <article className="prose stv-legal-card">
-          <h1>Terms of Service</h1>
+          <h1 key="terms-h1">
+            <LucidWords text="Terms of Service" swap />
+          </h1>
           <p>
             By accessing CouchLoop, you agree to use the website, catalog browser, and community chat features
             responsibly and in accordance with applicable laws.
@@ -192,7 +194,9 @@ export function LegalDocumentView({
         </article>
       ) : (
         <article className="prose stv-legal-card">
-          <h1>Privacy Policy</h1>
+          <h1 key="privacy-h1">
+            <LucidWords text="Privacy Policy" swap />
+          </h1>
           <p>
             CouchLoop minimizes data collection. Theme preferences, seed colors, and your personal Watchlist are stored
             locally in your browser via localStorage.
@@ -211,22 +215,22 @@ export function LegalDocumentView({
       )}
 
       <nav className="stv-legal-crosslinks" aria-label="Browse CouchLoop">
-        <a href="/movies" onClick={(e) => handleLink(e, "/movies")}>
+        <a href="/movies" onClick={(e) => go(e, "/movies")}>
           Browse Movies
         </a>
-        <a href="/series" onClick={(e) => handleLink(e, "/series")}>
+        <a href="/series" onClick={(e) => go(e, "/series")}>
           Browse TV Series
         </a>
-        <a href="/anime" onClick={(e) => handleLink(e, "/anime")}>
+        <a href="/anime" onClick={(e) => go(e, "/anime")}>
           Browse Anime
         </a>
-        <a href="/free-anime-malayalam" onClick={(e) => handleLink(e, "/free-anime-malayalam")}>
+        <a href="/free-anime-malayalam" onClick={(e) => go(e, "/free-anime-malayalam")}>
           Free Anime Malayalam
         </a>
-        <a href="/free-movies-in-english" onClick={(e) => handleLink(e, "/free-movies-in-english")}>
+        <a href="/free-movies-in-english" onClick={(e) => go(e, "/free-movies-in-english")}>
           Free Movies in English
         </a>
-        <a href="/best-free-movies-2026" onClick={(e) => handleLink(e, "/best-free-movies-2026")}>
+        <a href="/best-free-movies-2026" onClick={(e) => go(e, "/best-free-movies-2026")}>
           Best Free Movies 2026
         </a>
       </nav>

@@ -1,5 +1,5 @@
 import gsap from "gsap";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { radii, radiiPath, SHAPE_NAMES } from "../render/kit";
 import type { Item, ShapeName } from "../render";
 import { hasIcon, loadAllIcons, store } from "./data";
@@ -161,7 +161,7 @@ export function IconButton({
   active,
 }: {
   icon: string;
-  onClick?: () => void;
+  onClick?: (e: MouseEvent<HTMLButtonElement>) => void;
   title: string;
   active?: boolean;
 }) {

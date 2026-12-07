@@ -87,8 +87,8 @@
 .cc-shell {
   display: flex;
   position: relative;
-  height: min(680px, calc(100vh - 178px));
-  min-height: 500px;
+  height: min(740px, calc(100vh - 150px));
+  min-height: 540px;
   border-radius: 28px;
   overflow: hidden;
   background: color-mix(in srgb, var(--surface-container-low) 52%, transparent);

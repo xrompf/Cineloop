@@ -1,4 +1,14 @@
-import type { AnimeItem, EpisodeVideo, MediaItem, MediaType } from "./types";
+import type {
+  AnimeItem,
+  AnimePlatformDef,
+  EpisodeVideo,
+  MediaItem,
+  MediaLanguageOption,
+  MediaTitleSupport,
+  MediaType,
+  RussianProbeResult,
+  StreamingPlatformDef,
+} from "./types";
 
 export const MOVIE_GENRES = [
   "All",
@@ -508,31 +518,104 @@ export async function searchCatalog(query: string): Promise<{
 const tmdbIdCache = new Map<string, number | null>();
 const animeTmdbCache = new Map<number, { tmdbId: number | null; imdbId: string | null; isMovie: boolean }>();
 
-export interface TitleLanguageEntry {
-  code: string;
-  baseCode: string;
-  label: string;
-  isOriginal: boolean;
-  subtitleCount: number;
-  localizedTitle?: string;
-  dubVoices?: string[];
-  hasAudioMirror: boolean;
+export async function fetchSeriesMeta(imdbId: string): Promise<{ videos: EpisodeVideo[]; tmdbId: number | null }> {
+  let videos: EpisodeVideo[] = [];
+  let tmdbId: number | null = null;
+
+  if (/^\d+$/.test(imdbId)) {
+    tmdbId = Number(imdbId);
+  }
+
+  try {
+    const res = await fetch(`https://v3-cinemeta.strem.io/meta/series/${encodeURIComponent(imdbId)}.json`);
+    if (res.ok) {
+      const d = await res.json();
+      if (d.meta?.moviedb_id) {
+        const parsed = Number(d.meta.moviedb_id);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          tmdbId = parsed;
+          tmdbIdCache.set(`series:${imdbId}`, parsed);
+        }
+      }
+      if (Array.isArray(d.meta?.videos) && d.meta.videos.length > 0) {
+        videos = d.meta.videos;
+      }
+    }
+  } catch {}
+
+  if (videos.length === 0) {
+    for (let s = 1; s <= 4; s++) {
+      for (let e = 1; e <= 12; e++) {
+        videos.push({ season: s, number: e, name: `Episode ${e}` });
+      }
+    }
+  }
+
+  return { videos, tmdbId };
 }
 
-export interface TitleLanguagesInfo {
-  originalLanguages: string[];
-  languages: TitleLanguageEntry[];
-  russianProbe: {
-    checked: boolean;
-    available: boolean;
-    voices: string[];
-  };
-  subtitleTotal: number;
+export async function fetchSeriesEpisodes(imdbId: string): Promise<EpisodeVideo[]> {
+  const { videos } = await fetchSeriesMeta(imdbId);
+  return videos;
 }
 
-const titleLanguagesCache = new Map<string, TitleLanguagesInfo>();
+export async function fetchTmdbId(type: MediaType, id: string): Promise<number | null> {
+  if (/^\d+$/.test(id)) return Number(id);
+  const cacheKey = `${type}:${id}`;
+  if (tmdbIdCache.has(cacheKey)) return tmdbIdCache.get(cacheKey) ?? null;
 
-const ISO3_TO_CANONICAL: Record<string, string> = {
+  try {
+    const res = await fetch(`https://v3-cinemeta.strem.io/meta/${type}/${encodeURIComponent(id)}.json`);
+    if (res.ok) {
+      const d = await res.json();
+      const parsed = Number(d.meta?.moviedb_id);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        tmdbIdCache.set(cacheKey, parsed);
+        return parsed;
+      }
+    }
+  } catch {}
+
+  tmdbIdCache.set(cacheKey, null);
+  return null;
+}
+
+export async function fetchAnimeTmdbMapping(
+  anilistId: number,
+): Promise<{ tmdbId: number | null; imdbId: string | null; isMovie: boolean }> {
+  const cached = animeTmdbCache.get(anilistId);
+  if (cached) return cached;
+
+  try {
+    const res = await fetch(`https://api.ani.zip/mappings?anilist_id=${encodeURIComponent(anilistId)}`);
+    if (res.ok) {
+      const d = await res.json();
+      const rawTmdb = d?.mappings?.themoviedb_id;
+      const parsed = rawTmdb ? Number(rawTmdb) : NaN;
+      const rawImdb = typeof d?.mappings?.imdb_id === "string" && /^tt\d+/i.test(d.mappings.imdb_id)
+        ? d.mappings.imdb_id
+        : null;
+      const isMovie = String(d?.mappings?.type || "").toUpperCase() === "MOVIE";
+      if ((Number.isFinite(parsed) && parsed > 0) || rawImdb) {
+        const result = {
+          tmdbId: Number.isFinite(parsed) && parsed > 0 ? parsed : null,
+          imdbId: rawImdb,
+          isMovie,
+        };
+        animeTmdbCache.set(anilistId, result);
+        return result;
+      }
+    }
+  } catch {}
+
+  const empty = { tmdbId: null, imdbId: null, isMovie: false };
+  animeTmdbCache.set(anilistId, empty);
+  return empty;
+}
+
+const titleSupportCache = new Map<string, MediaTitleSupport>();
+
+const ISO2_MAP: Record<string, string> = {
   eng: "en",
   spa: "es",
   por: "pt",
@@ -629,7 +712,7 @@ const ISO3_TO_CANONICAL: Record<string, string> = {
   lat: "la",
 };
 
-const LANGUAGE_NAME_TO_CODE: Record<string, string> = {
+const LANG_NAME_MAP: Record<string, string> = {
   english: "en",
   spanish: "es",
   french: "fr",
@@ -722,45 +805,43 @@ const COUNTRY_TO_LANG: Record<string, string> = {
   "saudi arabia": "ar",
 };
 
-const CUSTOM_LANG_LABELS: Record<string, string> = {
+const DISPLAY_OVERRIDES: Record<string, string> = {
   "pt-BR": "Portuguese (Brazil)",
   "zh-Hans": "Chinese (Simplified)",
   "zh-Hant": "Chinese (Traditional)",
 };
 
-let displayNamesInstance: Intl.DisplayNames | null = null;
+let displayNamesInst: Intl.DisplayNames | null = null;
+
 function getDisplayNames(): Intl.DisplayNames | null {
-  if (displayNamesInstance) return displayNamesInstance;
+  if (displayNamesInst) return displayNamesInst;
   try {
     if (typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function") {
-      displayNamesInstance = new Intl.DisplayNames(["en"], { type: "language" });
+      displayNamesInst = new Intl.DisplayNames(["en"], { type: "language" });
     }
   } catch {}
-  return displayNamesInstance;
+  return displayNamesInst;
 }
 
 function normalizeLangCode(raw: string): string | null {
-  const cleaned = raw.trim();
-  if (!cleaned) return null;
-  const lower = cleaned.toLowerCase();
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const lower = trimmed.toLowerCase();
   if (lower === "x-jat" || lower === "und" || lower === "zxx" || lower === "bd") return null;
-  if (ISO3_TO_CANONICAL[lower]) return ISO3_TO_CANONICAL[lower];
-  if (LANGUAGE_NAME_TO_CODE[lower]) return LANGUAGE_NAME_TO_CODE[lower];
+  if (ISO2_MAP[lower]) return ISO2_MAP[lower];
+  if (LANG_NAME_MAP[lower]) return LANG_NAME_MAP[lower];
   if (lower === "pt-br" || lower === "pt_br") return "pt-BR";
   if (lower === "zh-hans" || lower === "zh_hans" || lower === "zh-cn") return "zh-Hans";
   if (lower === "zh-hant" || lower === "zh_hant" || lower === "zh-tw") return "zh-Hant";
   if (lower.includes("-")) {
     const [base] = lower.split("-");
-    if (/^[a-z]{2,3}$/.test(base)) {
-      return ISO3_TO_CANONICAL[base] || base;
-    }
+    if (/^[a-z]{2,3}$/.test(base)) return ISO2_MAP[base] || base;
   }
-  if (/^[a-z]{2}$/.test(lower)) return lower;
-  return null;
+  return /^[a-z]{2}$/.test(lower) ? lower : null;
 }
 
-function getLanguageLabel(code: string): string {
-  if (CUSTOM_LANG_LABELS[code]) return CUSTOM_LANG_LABELS[code];
+function formatLangLabel(code: string): string {
+  if (DISPLAY_OVERRIDES[code]) return DISPLAY_OVERRIDES[code];
   const dn = getDisplayNames();
   if (dn) {
     try {
@@ -771,106 +852,11 @@ function getLanguageLabel(code: string): string {
   return code.toUpperCase();
 }
 
-function getBaseLangCode(code: string): string {
+function getBaseCode(code: string): string {
   return code.split("-")[0].toLowerCase();
 }
 
-export async function fetchSeriesMeta(imdbId: string): Promise<{ videos: EpisodeVideo[]; tmdbId: number | null }> {
-  let videos: EpisodeVideo[] = [];
-  let tmdbId: number | null = null;
-
-  if (/^\d+$/.test(imdbId)) {
-    tmdbId = Number(imdbId);
-  }
-
-  try {
-    const res = await fetch(`https://v3-cinemeta.strem.io/meta/series/${encodeURIComponent(imdbId)}.json`);
-    if (res.ok) {
-      const d = await res.json();
-      if (d.meta?.moviedb_id) {
-        const parsed = Number(d.meta.moviedb_id);
-        if (Number.isFinite(parsed) && parsed > 0) {
-          tmdbId = parsed;
-          tmdbIdCache.set(`series:${imdbId}`, parsed);
-        }
-      }
-      if (Array.isArray(d.meta?.videos) && d.meta.videos.length > 0) {
-        videos = d.meta.videos;
-      }
-    }
-  } catch {}
-
-  if (videos.length === 0) {
-    for (let s = 1; s <= 4; s++) {
-      for (let e = 1; e <= 12; e++) {
-        videos.push({ season: s, number: e, name: `Episode ${e}` });
-      }
-    }
-  }
-
-  return { videos, tmdbId };
-}
-
-export async function fetchSeriesEpisodes(imdbId: string): Promise<EpisodeVideo[]> {
-  const { videos } = await fetchSeriesMeta(imdbId);
-  return videos;
-}
-
-export async function fetchTmdbId(type: MediaType, id: string): Promise<number | null> {
-  if (/^\d+$/.test(id)) return Number(id);
-  const cacheKey = `${type}:${id}`;
-  if (tmdbIdCache.has(cacheKey)) return tmdbIdCache.get(cacheKey) ?? null;
-
-  try {
-    const res = await fetch(`https://v3-cinemeta.strem.io/meta/${type}/${encodeURIComponent(id)}.json`);
-    if (res.ok) {
-      const d = await res.json();
-      const parsed = Number(d.meta?.moviedb_id);
-      if (Number.isFinite(parsed) && parsed > 0) {
-        tmdbIdCache.set(cacheKey, parsed);
-        return parsed;
-      }
-    }
-  } catch {}
-
-  tmdbIdCache.set(cacheKey, null);
-  return null;
-}
-
-export async function fetchAnimeTmdbMapping(
-  anilistId: number,
-): Promise<{ tmdbId: number | null; imdbId: string | null; isMovie: boolean }> {
-  const cached = animeTmdbCache.get(anilistId);
-  if (cached) return cached;
-
-  try {
-    const res = await fetch(`https://api.ani.zip/mappings?anilist_id=${encodeURIComponent(anilistId)}`);
-    if (res.ok) {
-      const d = await res.json();
-      const rawTmdb = d?.mappings?.themoviedb_id;
-      const parsed = rawTmdb ? Number(rawTmdb) : NaN;
-      const rawImdb = typeof d?.mappings?.imdb_id === "string" && /^tt\d+/i.test(d.mappings.imdb_id)
-        ? d.mappings.imdb_id
-        : null;
-      const isMovie = String(d?.mappings?.type || "").toUpperCase() === "MOVIE";
-      if ((Number.isFinite(parsed) && parsed > 0) || rawImdb) {
-        const result = {
-          tmdbId: Number.isFinite(parsed) && parsed > 0 ? parsed : null,
-          imdbId: rawImdb,
-          isMovie,
-        };
-        animeTmdbCache.set(anilistId, result);
-        return result;
-      }
-    }
-  } catch {}
-
-  const empty = { tmdbId: null, imdbId: null, isMovie: false };
-  animeTmdbCache.set(anilistId, empty);
-  return empty;
-}
-
-export async function fetchTitleLanguages(opts: {
+export async function fetchMediaTitleSupport(params: {
   kind: "movie" | "series" | "anime";
   imdbId: string | null;
   tmdbId: number | null;
@@ -878,30 +864,29 @@ export async function fetchTitleLanguages(opts: {
   season?: number;
   episode?: number;
   isMovie?: boolean;
-}): Promise<TitleLanguagesInfo> {
-  const { kind, imdbId, tmdbId, animeId, season = 1, episode = 1, isMovie = false } = opts;
+}): Promise<MediaTitleSupport> {
+  const { kind, imdbId, tmdbId, animeId, season = 1, episode = 1, isMovie = false } = params;
   const cacheKey = `${kind}:${isMovie ? "m" : "s"}:${imdbId || ""}:${tmdbId || ""}:${animeId || ""}:${season}:${episode}`;
-  const cached = titleLanguagesCache.get(cacheKey);
+  const cached = titleSupportCache.get(cacheKey);
   if (cached) return cached;
 
-  const originalSet = new Set<string>();
+  const originalLangs = new Set<string>();
   const subCounts = new Map<string, number>();
   const localizedTitles = new Map<string, string>();
-  let russianProbe = { checked: false, available: false, voices: [] as string[] };
+  let russianProbe: RussianProbeResult = { checked: false, available: false, voices: [] };
 
   const tasks: Promise<void>[] = [];
 
-  // 1. Original spoken language & country metadata
   if (kind === "series" && imdbId) {
     tasks.push(
       (async () => {
         try {
-          const r = await fetch(`https://api.tvmaze.com/lookup/shows?imdb=${encodeURIComponent(imdbId)}`);
-          if (r.ok) {
-            const show = await r.json();
-            if (typeof show?.language === "string") {
-              const code = normalizeLangCode(show.language);
-              if (code) originalSet.add(code);
+          const res = await fetch(`https://api.tvmaze.com/lookup/shows?imdb=${encodeURIComponent(imdbId)}`);
+          if (res.ok) {
+            const d = await res.json();
+            if (typeof d?.language === "string") {
+              const code = normalizeLangCode(d.language);
+              if (code) originalLangs.add(code);
             }
           }
         } catch {}
@@ -913,20 +898,20 @@ export async function fetchTitleLanguages(opts: {
     tasks.push(
       (async () => {
         try {
-          const r = await fetch(`https://v3-cinemeta.strem.io/meta/${kind}/${encodeURIComponent(imdbId)}.json`);
-          if (r.ok) {
-            const d = await r.json();
+          const res = await fetch(`https://v3-cinemeta.strem.io/meta/${kind}/${encodeURIComponent(imdbId)}.json`);
+          if (res.ok) {
+            const d = await res.json();
             if (typeof d?.meta?.language === "string") {
               for (const part of d.meta.language.split(",")) {
                 const code = normalizeLangCode(part);
-                if (code) originalSet.add(code);
+                if (code) originalLangs.add(code);
               }
             }
-            if (originalSet.size === 0 && typeof d?.meta?.country === "string") {
+            if (originalLangs.size === 0 && typeof d?.meta?.country === "string") {
               for (const c of d.meta.country.split(",")) {
-                const lang = COUNTRY_TO_LANG[c.trim().toLowerCase()];
-                if (lang) {
-                  originalSet.add(lang);
+                const mapped = COUNTRY_TO_LANG[c.trim().toLowerCase()];
+                if (mapped) {
+                  originalLangs.add(mapped);
                   break;
                 }
               }
@@ -937,12 +922,11 @@ export async function fetchTitleLanguages(opts: {
     );
   }
 
-  // 2. Anime original origin + AniZip localized languages
   if (kind === "anime" && animeId) {
     tasks.push(
       (async () => {
         try {
-          const r = await fetch("https://graphql.anilist.co", {
+          const res = await fetch("https://graphql.anilist.co", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -950,32 +934,31 @@ export async function fetchTitleLanguages(opts: {
               variables: { id: animeId },
             }),
           });
-          if (r.ok) {
-            const j = await r.json();
-            const origin = String(j?.data?.Media?.countryOfOrigin || "JP").toUpperCase();
-            if (origin === "CN" || origin === "TW") originalSet.add("zh");
-            else if (origin === "KR") originalSet.add("ko");
-            else originalSet.add("ja");
+          if (res.ok) {
+            const d = await res.json();
+            const origin = String(d?.data?.Media?.countryOfOrigin || "JP").toUpperCase();
+            if (origin === "CN" || origin === "TW") originalLangs.add("zh");
+            else if (origin === "KR") originalLangs.add("ko");
+            else originalLangs.add("ja");
           }
         } catch {
-          originalSet.add("ja");
+          originalLangs.add("ja");
         }
       })(),
     );
-
     tasks.push(
       (async () => {
         try {
-          const r = await fetch(`https://api.ani.zip/mappings?anilist_id=${encodeURIComponent(animeId)}`);
-          if (r.ok) {
-            const d = await r.json();
+          const res = await fetch(`https://api.ani.zip/mappings?anilist_id=${encodeURIComponent(animeId)}`);
+          if (res.ok) {
+            const d = await res.json();
             const titles = d?.titles;
             if (titles && typeof titles === "object") {
-              for (const [rawCode, titleVal] of Object.entries(titles)) {
-                if (typeof titleVal !== "string" || !titleVal.trim()) continue;
-                const norm = normalizeLangCode(rawCode);
-                if (norm && !localizedTitles.has(norm)) {
-                  localizedTitles.set(norm, titleVal.trim());
+              for (const [langKey, val] of Object.entries(titles)) {
+                if (typeof val !== "string" || !val.trim()) continue;
+                const code = normalizeLangCode(langKey);
+                if (code && !localizedTitles.has(code)) {
+                  localizedTitles.set(code, val.trim());
                 }
               }
             }
@@ -985,38 +968,35 @@ export async function fetchTitleLanguages(opts: {
     );
   }
 
-  // 3. Real per-title/per-episode OpenSubtitles v3 tracks
   if (imdbId) {
     const treatAsMovie = kind === "movie" || isMovie;
-    const isSeriesLookup = !treatAsMovie && (kind === "series" || (kind === "anime" && season >= 1));
-    const osUrl = treatAsMovie
+    const treatAsTv = !treatAsMovie && (kind === "series" || (kind === "anime" && season >= 1));
+    const subUrl = treatAsMovie
       ? `https://opensubtitles-v3.strem.io/subtitles/movie/${encodeURIComponent(imdbId)}.json`
       : `https://opensubtitles-v3.strem.io/subtitles/series/${encodeURIComponent(imdbId)}:${season}:${episode}.json`;
 
     tasks.push(
       (async () => {
         try {
-          const r = await fetch(osUrl);
-          if (r.ok) {
-            const d = await r.json();
+          const res = await fetch(subUrl);
+          if (res.ok) {
+            const d = await res.json();
             const subs: any[] = Array.isArray(d?.subtitles) ? d.subtitles : [];
             for (const sub of subs) {
               if (typeof sub?.lang !== "string") continue;
-              const norm = normalizeLangCode(sub.lang);
-              if (!norm) continue;
-              subCounts.set(norm, (subCounts.get(norm) || 0) + 1);
+              const code = normalizeLangCode(sub.lang);
+              if (code) subCounts.set(code, (subCounts.get(code) || 0) + 1);
             }
-            // For anime episode > 1 if OpenSubtitles has no episode-specific entry, also check ep 1 mappings
-            if (kind === "anime" && isSeriesLookup && subs.length === 0 && episode > 1) {
-              const rFallback = await fetch(
+            if (kind === "anime" && treatAsTv && subs.length === 0 && episode > 1) {
+              const fallbackRes = await fetch(
                 `https://opensubtitles-v3.strem.io/subtitles/series/${encodeURIComponent(imdbId)}:1:1.json`,
               );
-              if (rFallback.ok) {
-                const d2 = await rFallback.json();
-                for (const sub of Array.isArray(d2?.subtitles) ? d2.subtitles : []) {
+              if (fallbackRes.ok) {
+                const fd = await fallbackRes.json();
+                for (const sub of Array.isArray(fd?.subtitles) ? fd.subtitles : []) {
                   if (typeof sub?.lang !== "string") continue;
-                  const norm = normalizeLangCode(sub.lang);
-                  if (norm) subCounts.set(norm, (subCounts.get(norm) || 0) + 1);
+                  const code = normalizeLangCode(sub.lang);
+                  if (code) subCounts.set(code, (subCounts.get(code) || 0) + 1);
                 }
               }
             }
@@ -1025,24 +1005,22 @@ export async function fetchTitleLanguages(opts: {
       })(),
     );
 
-    // 4. Live Russian mirror (delivembd.ws) availability & voiceover probe
-    const delivUrl = treatAsMovie
+    const ruUrl = treatAsMovie
       ? `https://api.delivembd.ws/embed/imdb/${encodeURIComponent(imdbId)}`
       : `https://api.delivembd.ws/embed/imdb/${encodeURIComponent(imdbId)}?season=${season}&episode=${episode}`;
-
     tasks.push(
       (async () => {
         try {
-          const r = await fetch(delivUrl);
-          if (r.ok) {
-            const html = await r.text();
+          const res = await fetch(ruUrl);
+          if (res.ok) {
+            const html = await res.text();
             const match = html.match(/audio\s*:\s*\{\s*"names"\s*:\s*(\[[^\]]*\])/i);
             let voices: string[] = [];
             if (match?.[1]) {
               try {
                 const parsed = JSON.parse(match[1]);
                 if (Array.isArray(parsed)) {
-                  voices = parsed.filter((v): v is string => typeof v === "string" && v.trim().length > 0);
+                  voices = parsed.filter((x) => typeof x === "string" && x.trim().length > 0);
                 }
               } catch {}
             }
@@ -1059,47 +1037,38 @@ export async function fetchTitleLanguages(opts: {
 
   await Promise.allSettled(tasks);
 
-  if (originalSet.size === 0 && kind === "anime") {
-    originalSet.add("ja");
+  if (originalLangs.size === 0 && kind === "anime") {
+    originalLangs.add("ja");
   }
 
-  const allCodes = new Set<string>([
-    ...originalSet,
-    ...subCounts.keys(),
-    ...localizedTitles.keys(),
-  ]);
-
-  if (russianProbe.available) {
-    allCodes.add("ru");
-  }
-  if (kind === "anime") {
-    allCodes.add("en");
-  }
+  const allCodes = new Set<string>([...originalLangs, ...subCounts.keys(), ...localizedTitles.keys()]);
+  if (russianProbe.available) allCodes.add("ru");
+  if (kind === "anime") allCodes.add("en");
 
   let subtitleTotal = 0;
-  for (const count of subCounts.values()) subtitleTotal += count;
+  for (const cnt of subCounts.values()) subtitleTotal += cnt;
 
-  const dedicatedMirrorBases = new Set<string>();
-  if (imdbId && (!russianProbe.checked || russianProbe.available)) dedicatedMirrorBases.add("ru");
-  if (tmdbId || imdbId) dedicatedMirrorBases.add("fr");
-  if (imdbId) dedicatedMirrorBases.add("es");
-  if (tmdbId) dedicatedMirrorBases.add("pt");
+  const hasTmdb = Boolean(tmdbId);
+  const audioMirrorBases = new Set<string>();
+  if (imdbId && (!russianProbe.checked || russianProbe.available)) audioMirrorBases.add("ru");
+  if (hasTmdb || imdbId) audioMirrorBases.add("fr");
+  if (imdbId) audioMirrorBases.add("es");
+  if (hasTmdb) audioMirrorBases.add("pt");
   if (kind === "anime") {
-    dedicatedMirrorBases.add("ja");
-    dedicatedMirrorBases.add("en");
+    audioMirrorBases.add("ja");
+    audioMirrorBases.add("en");
   }
 
-  const entries: TitleLanguageEntry[] = Array.from(allCodes).map((code) => {
-    const baseCode = getBaseLangCode(code);
-    const isOriginal = originalSet.has(code) || originalSet.has(baseCode);
+  const languages: MediaLanguageOption[] = Array.from(allCodes).map((code) => {
+    const baseCode = getBaseCode(code);
+    const isOriginal = originalLangs.has(code) || originalLangs.has(baseCode);
     const subtitleCount = subCounts.get(code) || 0;
     const dubVoices = baseCode === "ru" && russianProbe.available ? russianProbe.voices : undefined;
-    const hasAudioMirror = isOriginal || dedicatedMirrorBases.has(baseCode);
-
+    const hasAudioMirror = isOriginal || audioMirrorBases.has(baseCode);
     return {
       code,
       baseCode,
-      label: getLanguageLabel(code),
+      label: formatLangLabel(code),
       isOriginal,
       subtitleCount,
       localizedTitle: localizedTitles.get(code),
@@ -1108,42 +1077,25 @@ export async function fetchTitleLanguages(opts: {
     };
   });
 
-  // Sort: Original languages first, then live-verified/dedicated mirror languages, then subtitle count desc, then alphabetical
-  entries.sort((a, b) => {
+  languages.sort((a, b) => {
     if (a.isOriginal !== b.isOriginal) return a.isOriginal ? -1 : 1;
     if (a.hasAudioMirror !== b.hasAudioMirror) return a.hasAudioMirror ? -1 : 1;
     if (a.subtitleCount !== b.subtitleCount) return b.subtitleCount - a.subtitleCount;
     return a.label.localeCompare(b.label);
   });
 
-  const info: TitleLanguagesInfo = {
-    originalLanguages: Array.from(originalSet),
-    languages: entries,
+  const result: MediaTitleSupport = {
+    originalLanguages: Array.from(originalLangs),
+    languages,
     russianProbe,
     subtitleTotal,
   };
 
-  titleLanguagesCache.set(cacheKey, info);
-  return info;
+  titleSupportCache.set(cacheKey, result);
+  return result;
 }
 
-export type StreamingPlatformId =
-  | "netflix"
-  | "prime"
-  | "disney"
-  | "max"
-  | "hulu"
-  | "apple"
-  | "paramount";
-
-export interface StreamingPlatformDef {
-  id: StreamingPlatformId;
-  name: string;
-  accent: string;
-  seeds: Partial<MediaItem>[];
-}
-
-export const STREAMING_PLATFORMS: StreamingPlatformDef[] = [
+export const SERIES_PLATFORMS: StreamingPlatformDef[] = [
   {
     id: "netflix",
     name: "Netflix",
@@ -1265,21 +1217,20 @@ export const STREAMING_PLATFORMS: StreamingPlatformDef[] = [
   },
 ];
 
-const platformSeriesCache = new Map<StreamingPlatformId, MediaItem[]>();
+const platformSeriesCache = new Map<string, MediaItem[]>();
 
-export function getInitialPlatformSeries(platformId: StreamingPlatformId): MediaItem[] {
+export function getPlatformSeriesFallbacks(platformId: string): MediaItem[] {
   const cached = platformSeriesCache.get(platformId);
   if (cached) return cached;
-  const def = STREAMING_PLATFORMS.find((p) => p.id === platformId) || STREAMING_PLATFORMS[0];
+  const def = SERIES_PLATFORMS.find((p) => p.id === platformId) || SERIES_PLATFORMS[0];
   return def.seeds.map((s) => formatMovieItem(s, "series"));
 }
 
-export async function fetchPlatformSeries(platformId: StreamingPlatformId): Promise<MediaItem[]> {
+export async function fetchPlatformSeries(platformId: string): Promise<MediaItem[]> {
   const cached = platformSeriesCache.get(platformId);
   if (cached) return cached;
-  const def = STREAMING_PLATFORMS.find((p) => p.id === platformId) || STREAMING_PLATFORMS[0];
-
-  const results = await Promise.all(
+  const def = SERIES_PLATFORMS.find((p) => p.id === platformId) || SERIES_PLATFORMS[0];
+  const resolved = await Promise.all(
     def.seeds.map(async (seed) => {
       const id = String(seed.id || "");
       try {
@@ -1294,9 +1245,8 @@ export async function fetchPlatformSeries(platformId: StreamingPlatformId): Prom
       return formatMovieItem(seed, "series");
     }),
   );
-
-  platformSeriesCache.set(platformId, results);
-  return results;
+  platformSeriesCache.set(platformId, resolved);
+  return resolved;
 }
 
 export const MOVIE_PLATFORMS: StreamingPlatformDef[] = [
@@ -1421,21 +1371,20 @@ export const MOVIE_PLATFORMS: StreamingPlatformDef[] = [
   },
 ];
 
-const platformMovieCache = new Map<StreamingPlatformId, MediaItem[]>();
+const platformMovieCache = new Map<string, MediaItem[]>();
 
-export function getInitialPlatformMovies(platformId: StreamingPlatformId): MediaItem[] {
+export function getPlatformMovieFallbacks(platformId: string): MediaItem[] {
   const cached = platformMovieCache.get(platformId);
   if (cached) return cached;
   const def = MOVIE_PLATFORMS.find((p) => p.id === platformId) || MOVIE_PLATFORMS[0];
   return def.seeds.map((s) => formatMovieItem(s, "movie"));
 }
 
-export async function fetchPlatformMovies(platformId: StreamingPlatformId): Promise<MediaItem[]> {
+export async function fetchPlatformMovies(platformId: string): Promise<MediaItem[]> {
   const cached = platformMovieCache.get(platformId);
   if (cached) return cached;
   const def = MOVIE_PLATFORMS.find((p) => p.id === platformId) || MOVIE_PLATFORMS[0];
-
-  const results = await Promise.all(
+  const resolved = await Promise.all(
     def.seeds.map(async (seed) => {
       const id = String(seed.id || "");
       try {
@@ -1450,28 +1399,8 @@ export async function fetchPlatformMovies(platformId: StreamingPlatformId): Prom
       return formatMovieItem(seed, "movie");
     }),
   );
-
-  platformMovieCache.set(platformId, results);
-  return results;
-}
-
-export type AnimePlatformId =
-  | "crunchyroll"
-  | "netflix"
-  | "hulu"
-  | "disney"
-  | "prime"
-  | "hidive"
-  | "bilibili";
-
-export type PlatformId = StreamingPlatformId | AnimePlatformId;
-
-export interface AnimePlatformDef {
-  id: AnimePlatformId;
-  name: string;
-  accent: string;
-  ids: number[];
-  fallbacks: AnimeItem[];
+  platformMovieCache.set(platformId, resolved);
+  return resolved;
 }
 
 export const ANIME_PLATFORMS: AnimePlatformDef[] = [
@@ -1600,21 +1529,26 @@ export const ANIME_PLATFORMS: AnimePlatformDef[] = [
   },
 ];
 
-const platformAnimeCache = new Map<AnimePlatformId, AnimeItem[]>();
+const platformAnimeCache = new Map<string, AnimeItem[]>();
 
-export function getInitialPlatformAnime(platformId: AnimePlatformId): AnimeItem[] {
+export function getPlatformAnimeFallbacks(platformId: string): AnimeItem[] {
   const cached = platformAnimeCache.get(platformId);
   if (cached) return cached;
   const def = ANIME_PLATFORMS.find((p) => p.id === platformId) || ANIME_PLATFORMS[0];
   return def.fallbacks;
 }
 
-export async function fetchPlatformAnime(platformId: AnimePlatformId): Promise<AnimeItem[]> {
+export async function fetchPlatformAnime(platformId: string): Promise<AnimeItem[]> {
   const cached = platformAnimeCache.get(platformId);
   if (cached) return cached;
   const def = ANIME_PLATFORMS.find((p) => p.id === platformId) || ANIME_PLATFORMS[0];
 
-  const query = `
+  try {
+    const res = await fetch("https://graphql.anilist.co", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        query: `
     query ($ids: [Int]) {
       Page(perPage: 16) {
         media(id_in: $ids, type: ANIME, isAdult: false) {
@@ -1626,27 +1560,24 @@ export async function fetchPlatformAnime(platformId: AnimePlatformId): Promise<A
         }
       }
     }
-  `;
-
-  try {
-    const res = await fetch("https://graphql.anilist.co", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query, variables: { ids: def.ids } }),
+  `,
+        variables: { ids: def.ids },
+      }),
     });
     if (res.ok) {
       const json = await res.json();
       const raw: AnimeItem[] = Array.isArray(json?.data?.Page?.media) ? json.data.Page.media : [];
       if (raw.length > 0) {
-        const byId = new Map<number, AnimeItem>(raw.map((a) => [a.id, a]));
-        const ordered = def.ids.map((id) => byId.get(id)).filter((a): a is AnimeItem => Boolean(a));
-        const finalList = ordered.length > 0 ? ordered : raw;
-        platformAnimeCache.set(platformId, finalList);
-        return finalList;
+        const byId = new Map(raw.map((item) => [item.id, item]));
+        const ordered = def.ids.map((id) => byId.get(id)).filter((item): item is AnimeItem => Boolean(item));
+        const finalItems = ordered.length > 0 ? ordered : raw;
+        platformAnimeCache.set(platformId, finalItems);
+        return finalItems;
       }
     }
   } catch {}
 
   return def.fallbacks;
 }
+
 

@@ -1,7 +1,17 @@
 import { hexFromArgb, sourceColorFromImage } from "@material/material-color-utilities";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import { flushSync } from "react-dom";
 import { palette, type SchemeName, type ShapeName } from "../render";
 import {
   fetchCatalogData,
@@ -15,12 +25,20 @@ import { HeroBillboard } from "../shuttletv/components/HeroBillboard";
 import { LandscapeShowCard, PosterCard, PosterShelf } from "../shuttletv/components/MediaCard";
 import { PlayerWorkspace, type PlayerSession } from "../shuttletv/components/PlayerWorkspace";
 import { StreamingNetworkShelf } from "../shuttletv/components/StreamingNetworkShelf";
-import type { AnimeItem, HeroSpotlight, MediaItem, NavView, WatchlistItem } from "../shuttletv/types";
+import type {
+  AnimeItem,
+  DockNavView,
+  HeroSpotlight,
+  MediaItem,
+  NavView,
+  WatchlistItem,
+} from "../shuttletv/types";
 import { CommunityChat } from "../chat/CommunityChat";
 import { DICTS, type Dict } from "./i18n";
-import { LegalDocumentView, MornyeFooter } from "./MornyeViews";
-import { DockNavIcon, type DockIconId } from "./NavIcons";
-import { SEO_COLLECTIONS, SEO_COLLECTION_MAP } from "./seoRoutes";
+import { LucidHeading, LucidWords } from "./lucidMotion";
+import { LegalView, MornyeFooter } from "./MornyeViews";
+import { NavIcon } from "./NavIcons";
+import { SEO_ROUTES, SEO_ROUTE_BY_PATH } from "./seoRoutes";
 import { Button, Glyph, IconButton, Morph, prefersReducedMotion, Section, useCycle } from "./ui";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -83,6 +101,8 @@ const VIEW_PATHS: Record<NavView, string> = {
   privacy: "/privacy",
 };
 
+const DOCK_VIEWS: NavView[] = ["all", "movie", "series", "anime", "list", "chat"];
+
 const QUICK_SEARCH_TERMS = ["Dune", "Breaking Bad", "Interstellar", "Attack on Titan", "Malayalam", "One Piece"];
 
 function parseLocationRoute(): { view: NavView; query: string; routePath: string } {
@@ -90,21 +110,20 @@ function parseLocationRoute(): { view: NavView; query: string; routePath: string
   const params = new URLSearchParams(window.location.search);
   const q = params.get("q")?.trim() || "";
 
-  const seoCollection = SEO_COLLECTION_MAP[path];
-  if (seoCollection) {
-    return { view: seoCollection.view, query: "", routePath: seoCollection.path };
-  }
+  const seoMeta = SEO_ROUTE_BY_PATH[path];
+  if (seoMeta) return { view: seoMeta.view, query: "", routePath: seoMeta.path };
 
   if (path === "/movies") return { view: "movie", query: "", routePath: "/movies" };
   if (path === "/series") return { view: "series", query: "", routePath: "/series" };
   if (path === "/anime") return { view: "anime", query: "", routePath: "/anime" };
-  if (path === "/community-chat" || path === "/chat") return { view: "chat", query: "", routePath: "/community-chat" };
+  if (path === "/community-chat" || path === "/chat") {
+    return { view: "chat", query: "", routePath: "/community-chat" };
+  }
   if (path === "/watchlist" || path === "/list") return { view: "list", query: "", routePath: "/list" };
   if (path === "/dmca") return { view: "dmca", query: "", routePath: "/dmca" };
   if (path === "/terms") return { view: "terms", query: "", routePath: "/terms" };
   if (path === "/privacy") return { view: "privacy", query: "", routePath: "/privacy" };
-  if (path === "/search") return { view: "search", query: q, routePath: "/search" };
-  if (q) return { view: "search", query: q, routePath: "/search" };
+  if (path === "/search" || q) return { view: "search", query: q, routePath: "/search" };
   return { view: "all", query: "", routePath: "/" };
 }
 
@@ -123,7 +142,6 @@ function dedupeById<T extends { id: string | number }>(items: T[]): T[] {
 export default function App() {
   const t: Dict = DICTS.en;
 
-  // Material 3 Expressive Theme State
   const [seed, setSeed] = useState<string>(() => read<string>("ep:seed", "#FF5CA8"));
   const [scheme, setScheme] = useState<SchemeName>(() => {
     const saved = read<string>("ep:scheme", "monochrome");
@@ -134,16 +152,15 @@ export default function App() {
   const wide = useWide();
   const [styleOpen, setStyleOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [atHeroTop, setAtHeroTop] = useState(true);
+  const [isScrolledTop, setIsScrolledTop] = useState(true);
 
   useEffect(() => {
-    const onScroll = () => setAtHeroTop(window.scrollY < 320);
+    const onScroll = () => setIsScrolledTop(window.scrollY < 320);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Movies, Series & Anime Catalog State (synced with URL path)
   const [initialRoute] = useState(() => parseLocationRoute());
   const [currentView, setCurrentView] = useState<NavView>(initialRoute.view);
   const [routePath, setRoutePath] = useState<string>(initialRoute.routePath);
@@ -174,10 +191,11 @@ export default function App() {
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>(() => read<WatchlistItem[]>(WATCHLIST_KEY, []));
   const searchPageInputRef = useRef<HTMLInputElement>(null);
 
-  // GSAP refs
   const navPillRef = useRef<HTMLElement>(null);
   const navBgRef = useRef<HTMLSpanElement>(null);
   const navItemRefs = useRef<Partial<Record<NavView, HTMLElement | null>>>({});
+  const prevNavPosRef = useRef<{ x: number; width: number; view: NavView } | null>(null);
+  const navPillAnimRef = useRef<Animation | null>(null);
   const contentWrapRef = useRef<HTMLDivElement>(null);
   const toastRef = useRef<HTMLDivElement>(null);
 
@@ -192,7 +210,6 @@ export default function App() {
     return () => clearTimeout(id);
   }, [toast]);
 
-  // GSAP toast entrance
   useEffect(() => {
     if (!toast || !toastRef.current || prefersReducedMotion()) return;
     const tween = gsap.fromTo(
@@ -205,37 +222,100 @@ export default function App() {
     };
   }, [toast]);
 
+  const applyPaletteToRoot = useCallback(
+    (pal: Record<string, string>, isDark: boolean, seedHex: string) => {
+      const root = document.documentElement;
+      for (const [k, v] of Object.entries(pal)) root.style.setProperty(`--${kebab(k)}`, v);
+      root.style.colorScheme = isDark ? "dark" : "light";
+      root.dataset.theme = isDark ? "dark" : "light";
+      const themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) themeMeta.setAttribute("content", pal.surface || seedHex);
+    },
+    [],
+  );
+
   const p = useMemo(() => palette(seed, scheme, dark), [seed, scheme, dark]);
   useEffect(() => {
-    const root = document.documentElement;
-    for (const [k, v] of Object.entries(p)) root.style.setProperty(`--${kebab(k)}`, v);
-    root.style.colorScheme = dark ? "dark" : "light";
-    root.dataset.theme = dark ? "dark" : "light";
-    const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) themeMeta.setAttribute("content", p.surface || seed);
-  }, [p, dark, seed]);
+    applyPaletteToRoot(p, dark, seed);
+  }, [applyPaletteToRoot, p, dark, seed]);
 
-  // Dynamic SEO metadata, canonical URL & BreadcrumbList structured data
+  // Lucid light-to-dark (and dark-to-light) circular View Transition reveal
+  const handleToggleTheme = useCallback(
+    (e: MouseEvent<HTMLButtonElement>) => {
+      const nextTheme: Theme = theme === "system" ? (dark ? "light" : "dark") : theme === "dark" ? "light" : "system";
+      const sysDark = matchMedia("(prefers-color-scheme: dark)").matches;
+      const nextDark = nextTheme === "system" ? sysDark : nextTheme === "dark";
+
+      const startVT = (
+        document as Document & {
+          startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void> };
+        }
+      ).startViewTransition?.bind(document);
+
+      if (!startVT || prefersReducedMotion() || nextDark === dark) {
+        setTheme(nextTheme);
+        return;
+      }
+
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = e.clientX > 0 ? e.clientX : rect.left + rect.width / 2;
+      const y = e.clientY > 0 ? e.clientY : rect.top + rect.height / 2;
+      const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+      const root = document.documentElement;
+      root.classList.add("theme-vt");
+
+      const vt = startVT(() => {
+        const nextPalette = palette(seed, scheme, nextDark);
+        applyPaletteToRoot(nextPalette, nextDark, seed);
+        flushSync(() => setTheme(nextTheme));
+      });
+
+      vt.ready
+        .then(() => {
+          document.documentElement.animate(
+            {
+              clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`],
+            },
+            {
+              duration: 600,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              pseudoElement: "::view-transition-new(root)",
+            },
+          );
+        })
+        .catch(() => {});
+
+      vt.finished
+        .catch(() => {})
+        .finally(() => {
+          root.classList.remove("theme-vt");
+        });
+    },
+    [applyPaletteToRoot, dark, scheme, seed, theme],
+  );
+
+  // Dynamic SEO metadata, canonical URL & Breadcrumb JSON-LD
   useEffect(() => {
-    const activeCollection = !playerSession ? SEO_COLLECTION_MAP[routePath] : undefined;
+    const seoRoute = playerSession ? undefined : SEO_ROUTE_BY_PATH[routePath];
     let pageTitle = "CouchLoop – Best Free Movies Website 2026, Series & Anime";
     let pageDesc =
       "Stream free movies in English, free anime in Malayalam and global languages, and HD TV series on CouchLoop—the best free movies website 2026.";
     let pageKeywords =
       "best free movies website 2026, free movies in English, free anime Malayalam, Malayalam anime sub dub, free TV series online, watch free movies HD, CouchLoop";
-    let breadcrumbLabel = "Home";
-    const resolvedPath = activeCollection ? activeCollection.path : VIEW_PATHS[currentView];
+    let crumbName = "Home";
+    const resolvedPath = seoRoute ? seoRoute.path : VIEW_PATHS[currentView];
 
     if (playerSession) {
       const playingTitle = playerSession.kind === "media" ? playerSession.item.name : playerSession.title;
       pageTitle = `${playingTitle} – Watch Free HD on CouchLoop`;
       pageDesc = `Stream ${playingTitle} in HD with instant episode, language, and server switching on CouchLoop.`;
-      breadcrumbLabel = playingTitle;
-    } else if (activeCollection) {
-      pageTitle = activeCollection.title;
-      pageDesc = activeCollection.description;
-      pageKeywords = activeCollection.keywords;
-      breadcrumbLabel = activeCollection.heading;
+      crumbName = playingTitle;
+    } else if (seoRoute) {
+      pageTitle = seoRoute.title;
+      pageDesc = seoRoute.description;
+      pageKeywords = seoRoute.keywords;
+      crumbName = seoRoute.heading;
     } else if (currentView === "search") {
       pageTitle = activeSearchQuery
         ? `Search: ${activeSearchQuery} – CouchLoop`
@@ -243,45 +323,46 @@ export default function App() {
       pageDesc = activeSearchQuery
         ? `Browse free movies, TV series, and anime matching "${activeSearchQuery}" on CouchLoop.`
         : "Search thousands of free movies in English, TV series, and Malayalam or multi-language anime on CouchLoop.";
-      breadcrumbLabel = activeSearchQuery ? `Search: ${activeSearchQuery}` : "Search";
+      crumbName = activeSearchQuery ? `Search: ${activeSearchQuery}` : "Search";
     } else if (currentView === "movie") {
       pageTitle = "Free Movies in English & HD Films 2026 | CouchLoop";
       pageDesc = "Explore trending and top-rated free movies in English and global languages on CouchLoop.";
-      breadcrumbLabel = "Movies";
+      crumbName = "Movies";
     } else if (currentView === "series") {
       pageTitle = "Free TV Series Online – Popular Shows HD | CouchLoop";
       pageDesc = "Watch free TV series online across drama, sci-fi, crime, action, and comedy on CouchLoop.";
-      breadcrumbLabel = "TV Series";
+      crumbName = "TV Series";
     } else if (currentView === "anime") {
       pageTitle = "Free Anime Malayalam, Sub & Dub Streaming | CouchLoop";
-      pageDesc = "Stream popular subtitled and dubbed anime including Malayalam, English, and Japanese audio on CouchLoop.";
-      breadcrumbLabel = "Anime";
+      pageDesc =
+        "Stream popular subtitled and dubbed anime including Malayalam, English, and Japanese audio on CouchLoop.";
+      crumbName = "Anime";
     } else if (currentView === "list") {
       pageTitle = "My Watchlist – Saved Movies & Anime | CouchLoop";
       pageDesc = "Access your saved movies, TV shows, and anime ready to watch anytime on CouchLoop.";
-      breadcrumbLabel = "Watchlist";
+      crumbName = "Watchlist";
     } else if (currentView === "chat") {
       pageTitle = "Community Chat – Live Rooms & Profiles | CouchLoop";
       pageDesc = "Join real-time community channels, reply to threads, and connect with members on CouchLoop.";
-      breadcrumbLabel = "Community Chat";
+      crumbName = "Community Chat";
     } else if (currentView === "dmca") {
       pageTitle = "DMCA / Copyright Removal | CouchLoop";
       pageDesc = "Read CouchLoop's Third-Party Content Disclaimer and DMCA link removal information.";
-      breadcrumbLabel = "DMCA";
+      crumbName = "DMCA";
     } else if (currentView === "terms") {
       pageTitle = "Terms of Service | CouchLoop";
       pageDesc = "Review the Terms of Service governing use of CouchLoop.";
-      breadcrumbLabel = "Terms of Service";
+      crumbName = "Terms of Service";
     } else if (currentView === "privacy") {
       pageTitle = "Privacy Policy | CouchLoop";
       pageDesc = "Learn how CouchLoop handles local preferences, community chat data, and external links.";
-      breadcrumbLabel = "Privacy Policy";
+      crumbName = "Privacy Policy";
     }
 
     document.title = pageTitle;
 
-    const siteOrigin = "https://couchloop.co.uk";
-    const canonicalUrl = `${siteOrigin}${resolvedPath}`;
+    const origin = "https://couchloop.co.uk";
+    const canonicalUrl = `${origin}${resolvedPath}`;
     let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement("link");
@@ -308,24 +389,25 @@ export default function App() {
     setMeta("name", "twitter:title", pageTitle);
     setMeta("name", "twitter:description", pageDesc);
 
-    const breadcrumbItems =
+    const crumbs =
       resolvedPath === "/"
-        ? [{ "@type": "ListItem", position: 1, name: "Home", item: `${siteOrigin}/` }]
+        ? [{ "@type": "ListItem", position: 1, name: "Home", item: `${origin}/` }]
         : [
-            { "@type": "ListItem", position: 1, name: "Home", item: `${siteOrigin}/` },
-            { "@type": "ListItem", position: 2, name: breadcrumbLabel, item: canonicalUrl },
+            { "@type": "ListItem", position: 1, name: "Home", item: `${origin}/` },
+            { "@type": "ListItem", position: 2, name: crumbName, item: canonicalUrl },
           ];
-    let ldScript = document.getElementById("couchloop-breadcrumb-ld") as HTMLScriptElement | null;
-    if (!ldScript) {
-      ldScript = document.createElement("script");
-      ldScript.id = "couchloop-breadcrumb-ld";
-      ldScript.type = "application/ld+json";
-      document.head.appendChild(ldScript);
+
+    let ld = document.getElementById("couchloop-breadcrumb-ld") as HTMLScriptElement | null;
+    if (!ld) {
+      ld = document.createElement("script");
+      ld.id = "couchloop-breadcrumb-ld";
+      ld.type = "application/ld+json";
+      document.head.appendChild(ld);
     }
-    ldScript.textContent = JSON.stringify({
+    ld.textContent = JSON.stringify({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
-      itemListElement: breadcrumbItems,
+      itemListElement: crumbs,
     });
   }, [currentView, routePath, activeSearchQuery, playerSession]);
 
@@ -345,38 +427,78 @@ export default function App() {
     };
   }, []);
 
-  // GSAP sliding navbar active pill indicator
-  const showActiveNav =
-    !playerSession && ["all", "movie", "series", "anime", "list", "chat"].includes(currentView);
+  // Lucid active pill indicator spring glide + stretch/squish animation on bottom dock
+  const showActiveNav = !playerSession && DOCK_VIEWS.includes(currentView);
   useEffect(() => {
     const bg = navBgRef.current;
     if (!bg) return;
     const btn = showActiveNav ? navItemRefs.current[currentView] : null;
     if (!btn) {
-      gsap.to(bg, { opacity: 0, duration: 0.2, ease: "power2.out" });
+      navPillAnimRef.current?.cancel();
+      navPillAnimRef.current = null;
+      bg.style.opacity = "0";
+      prevNavPosRef.current = null;
       return;
     }
+
     const x = btn.offsetLeft - 6;
     const width = btn.offsetWidth;
-    const navEl = navPillRef.current;
-    if (navEl && navEl.scrollWidth > navEl.clientWidth) {
-      const targetLeft = Math.max(0, btn.offsetLeft - (navEl.clientWidth - btn.offsetWidth) / 2);
-      navEl.scrollTo({ left: targetLeft, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    const dock = navPillRef.current;
+    if (dock && dock.scrollWidth > dock.clientWidth) {
+      const targetScrollLeft = Math.max(0, btn.offsetLeft - (dock.clientWidth - width) / 2);
+      dock.scrollTo({ left: targetScrollLeft, behavior: prefersReducedMotion() ? "auto" : "smooth" });
     }
+
+    const prev = prevNavPosRef.current;
+
     if (prefersReducedMotion()) {
-      gsap.set(bg, { x, width, opacity: 1 });
-    } else {
-      gsap.to(bg, {
-        x,
-        width,
-        opacity: 1,
-        duration: 0.44,
-        ease: "back.out(1.45)",
-      });
+      bg.style.transition = "none";
+      bg.style.transform = `translate3d(${x}px, 0, 0)`;
+      bg.style.width = `${width}px`;
+      bg.style.opacity = "1";
+      prevNavPosRef.current = { x, width, view: currentView };
+      return;
     }
+
+    if (!prev) {
+      bg.style.transition = "none";
+      bg.style.transform = `translate3d(${x}px, 0, 0)`;
+      bg.style.width = `${width}px`;
+      void bg.offsetWidth;
+      bg.style.transition = "";
+      bg.style.opacity = "1";
+      navPillAnimRef.current?.cancel();
+      navPillAnimRef.current = bg.animate(
+        [{ scale: "0.94 0.94" }, { scale: "1 1" }],
+        { duration: 360, easing: "cubic-bezier(0.33, 1, 0.68, 1)" },
+      );
+    } else {
+      bg.style.transition = "";
+      bg.style.transform = `translate3d(${x}px, 0, 0)`;
+      bg.style.width = `${width}px`;
+      bg.style.opacity = "1";
+
+      const dist = Math.abs(x - prev.x);
+      if (prev.view !== currentView && dist > 4) {
+        const stretchX = (1 + Math.min(0.14, dist / 900)).toFixed(3);
+        const squashY = (1 - Math.min(0.06, dist / 2000)).toFixed(3);
+        navPillAnimRef.current?.cancel();
+        navPillAnimRef.current = bg.animate(
+          [
+            { scale: "1 1" },
+            { scale: `${stretchX} ${squashY}`, offset: 0.24 },
+            { scale: "0.985 1.015", offset: 0.64 },
+            { scale: "1 1" },
+          ],
+          { duration: 460, easing: "cubic-bezier(0.33, 1, 0.68, 1)" },
+        );
+      }
+    }
+
+    prevNavPosRef.current = { x, width, view: currentView };
   }, [currentView, showActiveNav, watchlist.length, wide]);
 
-  // GSAP ScrollTrigger & kinetic text animations for domain pill, headings, and shelves
+  // GSAP ScrollTrigger container & card stagger animations (leaving headings to LucidWords / LucidHeading)
   useEffect(() => {
     if (!contentWrapRef.current || playerSession || currentView === "chat" || prefersReducedMotion()) return;
 
@@ -388,59 +510,21 @@ export default function App() {
           { y: 18, opacity: 0, scale: 0.97 },
           { y: 0, opacity: 1, scale: 1, duration: 0.5, ease: "power3.out", clearProps: "transform" },
         );
-        gsap.fromTo(
-          domainPill.querySelectorAll(".stv-domain-title, .stv-domain-links"),
-          { y: 10, opacity: 0, filter: "blur(4px)" },
-          {
-            y: 0,
-            opacity: 1,
-            filter: "blur(0px)",
-            duration: 0.48,
-            stagger: 0.08,
-            delay: 0.1,
-            ease: "power3.out",
-            clearProps: "transform,filter",
-          },
-        );
       }
 
-      const collectionIntro = contentWrapRef.current!.querySelector(".stv-collection-intro");
-      if (collectionIntro) {
+      const intro = contentWrapRef.current!.querySelector(".stv-collection-intro");
+      if (intro) {
         gsap.fromTo(
-          collectionIntro.querySelectorAll("h1, p, .stv-collection-links"),
-          { y: 18, opacity: 0, filter: "blur(5px)" },
-          {
-            y: 0,
-            opacity: 1,
-            filter: "blur(0px)",
-            duration: 0.52,
-            stagger: 0.07,
-            ease: "power3.out",
-            clearProps: "transform,filter",
-          },
+          intro.querySelectorAll("p, .stv-collection-links"),
+          { y: 16, opacity: 0, filter: "blur(4px)" },
+          { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.5, stagger: 0.07, ease: "power3.out", clearProps: "transform,filter" },
         );
       }
 
       const shelves = gsap.utils.toArray<HTMLElement>(".stv-shelf", contentWrapRef.current!);
       shelves.forEach((shelf, idx) => {
-        const headingParts = shelf.querySelectorAll(".stv-shelf-head h2, .stv-shelf-head .stv-shelf-link");
         const cards = shelf.querySelectorAll(".stv-card, .stv-landscape-card");
         if (idx === 0) {
-          if (headingParts.length > 0) {
-            gsap.fromTo(
-              headingParts,
-              { y: 18, opacity: 0, filter: "blur(5px)" },
-              {
-                y: 0,
-                opacity: 1,
-                filter: "blur(0px)",
-                duration: 0.5,
-                stagger: 0.06,
-                ease: "power3.out",
-                clearProps: "transform,filter",
-              },
-            );
-          }
           if (cards.length > 0) {
             gsap.fromTo(
               cards,
@@ -457,26 +541,6 @@ export default function App() {
             );
           }
         } else {
-          if (headingParts.length > 0) {
-            gsap.fromTo(
-              headingParts,
-              { y: 20, opacity: 0, filter: "blur(5px)" },
-              {
-                y: 0,
-                opacity: 1,
-                filter: "blur(0px)",
-                duration: 0.52,
-                stagger: 0.06,
-                ease: "power3.out",
-                clearProps: "transform,filter",
-                scrollTrigger: {
-                  trigger: shelf,
-                  start: "top 90%",
-                  once: true,
-                },
-              },
-            );
-          }
           gsap.fromTo(
             shelf,
             { y: 24, opacity: 0 },
@@ -554,9 +618,9 @@ export default function App() {
   const navigateByPath = useCallback(
     (path: string) => {
       const clean = path.split("?")[0].replace(/\/+$/, "") || "/";
-      const seoCollection = SEO_COLLECTION_MAP[clean];
-      if (seoCollection) {
-        switchView(seoCollection.view, seoCollection.path);
+      const seoMeta = SEO_ROUTE_BY_PATH[clean];
+      if (seoMeta) {
+        switchView(seoMeta.view, seoMeta.path);
         return;
       }
       if (clean === "/movies") switchView("movie");
@@ -738,7 +802,7 @@ export default function App() {
     }
   };
 
-  const navItems: { id: DockIconId; label: string; badge?: number }[] = [
+  const navItems: { id: DockNavView; label: string; badge?: number }[] = [
     { id: "all", label: "Home" },
     { id: "movie", label: "Movies" },
     { id: "series", label: "Series" },
@@ -748,11 +812,13 @@ export default function App() {
   ];
 
   const isHomeCatalog = !playerSession && currentView === "all";
-  const overHero = isHomeCatalog && atHeroTop;
+  const overHero = isHomeCatalog && isScrolledTop;
+  const activeSeoMeta = SEO_ROUTE_BY_PATH[routePath];
 
   return (
     <div className="app">
       <Backdrop />
+
       <div className={`top-blur-veil${overHero ? " over-hero" : ""}`} aria-hidden="true" />
 
       <header className={`topbar${overHero ? " over-hero" : ""}`}>
@@ -779,9 +845,7 @@ export default function App() {
           <IconButton
             icon={theme === "dark" ? "dark_mode" : theme === "light" ? "light_mode" : "contrast"}
             title={`${t.theme}: ${t[theme]}`}
-            onClick={() =>
-              setTheme(theme === "system" ? (dark ? "light" : "dark") : theme === "dark" ? "light" : "system")
-            }
+            onClick={handleToggleTheme}
           />
         </div>
       </header>
@@ -797,6 +861,7 @@ export default function App() {
               onToggleWatchlist={toggleWatchlist}
             />
           )}
+
           <div ref={contentWrapRef} className="wrap">
             {playerSession ? (
               <PlayerWorkspace
@@ -826,9 +891,12 @@ export default function App() {
 
                 <section className="stv-shelf">
                   <div className="stv-shelf-head">
-                    <h2>
-                      <em>Trending</em> movies
-                    </h2>
+                    <LucidHeading>
+                      <em>
+                        <LucidWords text="Trending" />
+                      </em>{" "}
+                      <LucidWords text="movies" startIndex={1} />
+                    </LucidHeading>
                     <button type="button" className="stv-shelf-link" onClick={() => switchView("movie")}>
                       <span>View all</span>
                       <span className="ms" style={{ fontSize: 18 }}>
@@ -892,9 +960,12 @@ export default function App() {
 
                 <section className="stv-shelf">
                   <div className="stv-shelf-head">
-                    <h2>
-                      <em>TV show</em> recommendations
-                    </h2>
+                    <LucidHeading>
+                      <em>
+                        <LucidWords text="TV show" />
+                      </em>{" "}
+                      <LucidWords text="recommendations" startIndex={2} />
+                    </LucidHeading>
                     <button type="button" className="stv-shelf-link" onClick={() => switchView("series")}>
                       <span>View all</span>
                       <span className="ms" style={{ fontSize: 18 }}>
@@ -923,9 +994,12 @@ export default function App() {
 
                 <section className="stv-shelf">
                   <div className="stv-shelf-head">
-                    <h2>
-                      <em>Trending</em> series
-                    </h2>
+                    <LucidHeading>
+                      <em>
+                        <LucidWords text="Trending" />
+                      </em>{" "}
+                      <LucidWords text="series" startIndex={1} />
+                    </LucidHeading>
                     <button type="button" className="stv-shelf-link" onClick={() => switchView("series")}>
                       <span>View all</span>
                       <span className="ms" style={{ fontSize: 18 }}>
@@ -944,9 +1018,12 @@ export default function App() {
 
                 <section className="stv-shelf">
                   <div className="stv-shelf-head">
-                    <h2>
-                      <em>Top rated</em> movies
-                    </h2>
+                    <LucidHeading>
+                      <em>
+                        <LucidWords text="Top rated" />
+                      </em>{" "}
+                      <LucidWords text="movies" startIndex={2} />
+                    </LucidHeading>
                   </div>
                   <PosterShelf
                     items={topRatedMovies}
@@ -959,9 +1036,12 @@ export default function App() {
 
                 <section className="stv-shelf">
                   <div className="stv-shelf-head">
-                    <h2>
-                      <em>Top rated</em> series
-                    </h2>
+                    <LucidHeading>
+                      <em>
+                        <LucidWords text="Top rated" />
+                      </em>{" "}
+                      <LucidWords text="series" startIndex={2} />
+                    </LucidHeading>
                   </div>
                   <PosterShelf
                     items={topRatedSeries}
@@ -975,23 +1055,25 @@ export default function App() {
             ) : currentView === "search" ? (
               <section className="stv-shelf">
                 <div className="stv-shelf-head">
-                  <h2>
+                  <h2 key={activeSearchQuery || "search-empty"}>
                     {activeSearchQuery ? (
                       <>
-                        Results for <em>“{activeSearchQuery}”</em>
+                        <LucidWords text="Results for" swap />{" "}
+                        <em>
+                          <LucidWords text={`“${activeSearchQuery}”`} startIndex={2} swap />
+                        </em>
                       </>
                     ) : (
                       <>
-                        <em>Search</em> catalog
+                        <em>
+                          <LucidWords text="Search" swap />
+                        </em>{" "}
+                        <LucidWords text="catalog" startIndex={1} swap />
                       </>
                     )}
                   </h2>
                   {activeSearchQuery && (
-                    <button
-                      type="button"
-                      className="btn tonal"
-                      onClick={() => executeSearch("", true)}
-                    >
+                    <button type="button" className="btn tonal" onClick={() => executeSearch("", true)}>
                       <span className="ms">close</span>
                       <span>Clear search</span>
                     </button>
@@ -1068,21 +1150,23 @@ export default function App() {
               </section>
             ) : currentView === "movie" || currentView === "series" || currentView === "anime" ? (
               <>
-                {SEO_COLLECTION_MAP[routePath] && (
+                {activeSeoMeta && (
                   <section className="stv-collection-intro">
-                    <h1>{SEO_COLLECTION_MAP[routePath].heading}</h1>
-                    <p>{SEO_COLLECTION_MAP[routePath].subtitle}</p>
+                    <h1 key={activeSeoMeta.path}>
+                      <LucidWords text={activeSeoMeta.heading} swap />
+                    </h1>
+                    <p>{activeSeoMeta.subtitle}</p>
                     <nav className="stv-collection-links" aria-label="Related collections">
-                      {SEO_COLLECTIONS.filter((c) => c.path !== routePath).map((c) => (
+                      {SEO_ROUTES.filter((r) => r.path !== routePath).map((r) => (
                         <a
-                          key={c.path}
-                          href={c.path}
+                          key={r.path}
+                          href={r.path}
                           onClick={(e) => {
                             e.preventDefault();
-                            navigateByPath(c.path);
+                            navigateByPath(r.path);
                           }}
                         >
-                          {c.heading}
+                          {r.heading}
                         </a>
                       ))}
                     </nav>
@@ -1101,7 +1185,7 @@ export default function App() {
             ) : currentView === "chat" ? (
               <CommunityChat onToast={setToast} />
             ) : currentView === "dmca" || currentView === "terms" || currentView === "privacy" ? (
-              <LegalDocumentView
+              <LegalView
                 kind={currentView}
                 onBackHome={() => switchView("all")}
                 onNavigate={navigateByPath}
@@ -1109,9 +1193,12 @@ export default function App() {
             ) : (
               <section className="stv-shelf">
                 <div className="stv-shelf-head">
-                  <h2>
-                    <em>My</em> watchlist
-                  </h2>
+                  <LucidHeading>
+                    <em>
+                      <LucidWords text="My" />
+                    </em>{" "}
+                    <LucidWords text="watchlist" startIndex={1} />
+                  </LucidHeading>
                 </div>
                 {watchlist.length > 0 ? (
                   <div className="stv-grid">
@@ -1165,7 +1252,7 @@ export default function App() {
                 <span className="stv-nav-badge">{item.badge}</span>
               )}
               <span className="nav-item-label">
-                <DockNavIcon id={item.id} active={active} />
+                <NavIcon id={item.id} active={active} />
                 <span>{item.label}</span>
               </span>
             </a>

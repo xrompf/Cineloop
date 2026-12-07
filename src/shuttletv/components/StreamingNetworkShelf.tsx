@@ -1,26 +1,27 @@
 import gsap from "gsap";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { LucidHeading, LucidWords } from "../../app/lucidMotion";
 import { prefersReducedMotion } from "../../app/ui";
 import {
   ANIME_PLATFORMS,
   fetchPlatformAnime,
   fetchPlatformMovies,
   fetchPlatformSeries,
-  getInitialPlatformAnime,
-  getInitialPlatformMovies,
-  getInitialPlatformSeries,
+  getPlatformAnimeFallbacks,
+  getPlatformMovieFallbacks,
+  getPlatformSeriesFallbacks,
   MOVIE_PLATFORMS,
-  STREAMING_PLATFORMS,
-  type AnimePlatformId,
-  type PlatformId,
-  type StreamingPlatformId,
+  SERIES_PLATFORMS,
 } from "../catalog";
 import type { AnimeItem, MediaItem, WatchlistItem } from "../types";
 import { PosterShelf } from "./MediaCard";
 
-export type PlatformPickerValue = PlatformId | "all";
+export interface PlatformOption {
+  id: string;
+  name: string;
+}
 
-export function PlatformBadge({ id }: { id: PlatformPickerValue }) {
+export function PlatformIcon({ id }: { id: string }) {
   switch (id) {
     case "all":
       return (
@@ -217,12 +218,9 @@ export function PlatformBadge({ id }: { id: PlatformPickerValue }) {
           </svg>
         </span>
       );
+    default:
+      return null;
   }
-}
-
-export interface PlatformOptionItem {
-  id: PlatformPickerValue;
-  name: string;
 }
 
 export function PlatformDropdown({
@@ -232,18 +230,18 @@ export function PlatformDropdown({
   onChange,
   onOpenChange,
 }: {
-  value: PlatformPickerValue;
-  options: PlatformOptionItem[];
+  value: string;
+  options: PlatformOption[];
   ariaLabel: string;
-  onChange: (next: PlatformPickerValue) => void;
+  onChange: (nextId: string) => void;
   onOpenChange?: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const pickerRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
 
-  const activeOpt = options.find((o) => o.id === value) || options[0];
+  const selected = options.find((opt) => opt.id === value) || options[0];
 
   useEffect(() => {
     onOpenChange?.(open);
@@ -252,7 +250,7 @@ export function PlatformDropdown({
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (e: PointerEvent) => {
-      if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     };
@@ -294,18 +292,18 @@ export function PlatformDropdown({
   }, [value]);
 
   return (
-    <div ref={pickerRef} className="stv-platform-dropdown">
+    <div ref={wrapRef} className="stv-platform-dropdown">
       <button
         type="button"
         className={`stv-platform-trigger${open ? " open" : ""}`}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`${ariaLabel}: ${activeOpt.name}`}
+        aria-label={`${ariaLabel}: ${selected.name}`}
         onClick={() => setOpen((v) => !v)}
       >
-        <PlatformBadge id={activeOpt.id} />
+        <PlatformIcon id={selected.id} />
         <span ref={labelRef} className="stv-platform-name">
-          {activeOpt.name}
+          {selected.name}
         </span>
         <span className="ms stv-platform-chev" aria-hidden="true">
           expand_more
@@ -314,23 +312,23 @@ export function PlatformDropdown({
 
       {open && (
         <div ref={menuRef} className="stv-platform-menu" role="listbox" aria-label={ariaLabel}>
-          {options.map((plat) => {
-            const selected = plat.id === value;
+          {options.map((opt) => {
+            const isSelected = opt.id === value;
             return (
               <button
-                key={plat.id}
+                key={opt.id}
                 type="button"
                 role="option"
-                aria-selected={selected}
-                className={`stv-platform-option${selected ? " on" : ""}`}
+                aria-selected={isSelected}
+                className={`stv-platform-option${isSelected ? " on" : ""}`}
                 onClick={() => {
-                  onChange(plat.id);
+                  onChange(opt.id);
                   setOpen(false);
                 }}
               >
-                <PlatformBadge id={plat.id} />
-                <span className="stv-platform-opt-label">{plat.name}</span>
-                {selected && (
+                <PlatformIcon id={opt.id} />
+                <span className="stv-platform-opt-label">{opt.name}</span>
+                {isSelected && (
                   <span className="ms stv-platform-check" aria-hidden="true">
                     check
                   </span>
@@ -344,16 +342,6 @@ export function PlatformDropdown({
   );
 }
 
-interface StreamingNetworkShelfProps {
-  kind: "movie" | "series" | "anime";
-  isSaved: (id: string | number) => boolean;
-  onToggleWatchlist: (payload: WatchlistItem) => void;
-  onOpenMedia: (item: MediaItem) => void;
-  onOpenAnime: (id: number, title: string, episodes: number) => void;
-  onViewAll: () => void;
-  extraHeadControls?: React.ReactNode;
-}
-
 export function StreamingNetworkShelf({
   kind,
   isSaved,
@@ -362,50 +350,53 @@ export function StreamingNetworkShelf({
   onOpenAnime,
   onViewAll,
   extraHeadControls,
-}: StreamingNetworkShelfProps) {
-  const defaultId: PlatformId = kind === "anime" ? "crunchyroll" : "netflix";
-  const [platformId, setPlatformId] = useState<PlatformId>(defaultId);
+}: {
+  kind: "movie" | "series" | "anime";
+  isSaved: (id: string | number) => boolean;
+  onToggleWatchlist: (payload: WatchlistItem) => void;
+  onOpenMedia: (item: MediaItem) => void;
+  onOpenAnime: (id: number, title: string, episodes: number) => void;
+  onViewAll: () => void;
+  extraHeadControls?: ReactNode;
+}) {
+  const [platformId, setPlatformId] = useState(kind === "anime" ? "crunchyroll" : "netflix");
   const [menuOpen, setMenuOpen] = useState(false);
-
   const [mediaItems, setMediaItems] = useState<MediaItem[]>(() =>
     kind === "movie"
-      ? getInitialPlatformMovies("netflix")
+      ? getPlatformMovieFallbacks("netflix")
       : kind === "series"
-        ? getInitialPlatformSeries("netflix")
+        ? getPlatformSeriesFallbacks("netflix")
         : [],
   );
   const [animeItems, setAnimeItems] = useState<AnimeItem[]>(() =>
-    kind === "anime" ? getInitialPlatformAnime("crunchyroll") : [],
+    kind === "anime" ? getPlatformAnimeFallbacks("crunchyroll") : [],
   );
+  const gridWrapRef = useRef<HTMLDivElement>(null);
 
-  const shelfBodyRef = useRef<HTMLDivElement>(null);
-
-  const options: PlatformOptionItem[] =
+  const options: PlatformOption[] =
     kind === "anime"
       ? ANIME_PLATFORMS.map((p) => ({ id: p.id, name: p.name }))
       : kind === "movie"
         ? MOVIE_PLATFORMS.map((p) => ({ id: p.id, name: p.name }))
-        : STREAMING_PLATFORMS.map((p) => ({ id: p.id, name: p.name }));
+        : SERIES_PLATFORMS.map((p) => ({ id: p.id, name: p.name }));
 
   useEffect(() => {
     let alive = true;
+    const current = platformId;
     if (kind === "anime") {
-      const aId = platformId as AnimePlatformId;
-      setAnimeItems(getInitialPlatformAnime(aId));
-      fetchPlatformAnime(aId).then((hydrated) => {
-        if (alive) setAnimeItems(hydrated);
+      setAnimeItems(getPlatformAnimeFallbacks(current));
+      fetchPlatformAnime(current).then((res) => {
+        if (alive) setAnimeItems(res);
       });
     } else if (kind === "movie") {
-      const mId = platformId as StreamingPlatformId;
-      setMediaItems(getInitialPlatformMovies(mId));
-      fetchPlatformMovies(mId).then((hydrated) => {
-        if (alive) setMediaItems(hydrated);
+      setMediaItems(getPlatformMovieFallbacks(current));
+      fetchPlatformMovies(current).then((res) => {
+        if (alive) setMediaItems(res);
       });
     } else {
-      const sId = platformId as StreamingPlatformId;
-      setMediaItems(getInitialPlatformSeries(sId));
-      fetchPlatformSeries(sId).then((hydrated) => {
-        if (alive) setMediaItems(hydrated);
+      setMediaItems(getPlatformSeriesFallbacks(current));
+      fetchPlatformSeries(current).then((res) => {
+        if (alive) setMediaItems(res);
       });
     }
     return () => {
@@ -414,8 +405,8 @@ export function StreamingNetworkShelf({
   }, [kind, platformId]);
 
   useEffect(() => {
-    if (prefersReducedMotion() || !shelfBodyRef.current) return;
-    const cards = shelfBodyRef.current.querySelectorAll(".stv-card");
+    if (prefersReducedMotion() || !gridWrapRef.current) return;
+    const cards = gridWrapRef.current.querySelectorAll(".stv-card");
     if (cards.length > 0) {
       gsap.fromTo(
         cards,
@@ -425,19 +416,21 @@ export function StreamingNetworkShelf({
     }
   }, [platformId]);
 
-  const prefixLabel = kind === "movie" ? "Movies on" : kind === "anime" ? "Anime on" : "Series on";
+  const heading = kind === "movie" ? "Movies on" : kind === "anime" ? "Anime on" : "Series on";
 
   return (
     <section className={`stv-shelf stv-platform-shelf${menuOpen ? " menu-open" : ""}`}>
       <div className="stv-shelf-head">
         <div className="stv-platform-picker">
-          <h2 className="stv-platform-heading">{prefixLabel}</h2>
+          <LucidHeading className="stv-platform-heading">
+            <LucidWords text={heading} />
+          </LucidHeading>
           <PlatformDropdown
             value={platformId}
             options={options}
-            ariaLabel={`${prefixLabel} platform filter`}
-            onChange={(next) => {
-              if (next !== "all") setPlatformId(next);
+            ariaLabel={`${heading} platform filter`}
+            onChange={(nextId) => {
+              if (nextId !== "all") setPlatformId(nextId);
             }}
             onOpenChange={setMenuOpen}
           />
@@ -454,7 +447,7 @@ export function StreamingNetworkShelf({
         </div>
       </div>
 
-      <div ref={shelfBodyRef}>
+      <div ref={gridWrapRef}>
         <PosterShelf
           items={kind === "anime" ? animeItems : mediaItems}
           isSaved={isSaved}

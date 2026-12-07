@@ -1,6 +1,6 @@
 import type { NavView } from "../shuttletv/types";
 
-export interface SeoCollectionConfig {
+export interface SeoRouteMeta {
   path: string;
   view: NavView;
   heading: string;
@@ -10,7 +10,7 @@ export interface SeoCollectionConfig {
   keywords: string;
 }
 
-export const SEO_COLLECTIONS: SeoCollectionConfig[] = [
+export const SEO_ROUTES: SeoRouteMeta[] = [
   {
     path: "/best-free-movies-2026",
     view: "movie",
@@ -20,8 +20,7 @@ export const SEO_COLLECTIONS: SeoCollectionConfig[] = [
     title: "Best Free Movies Website 2026 – Watch HD Films | CouchLoop",
     description:
       "Discover CouchLoop, the best free movies website 2026 to stream HD movies in English and global languages across fast mirrors.",
-    keywords:
-      "best free movies website 2026, free movies 2026, watch movies online free HD, free movies in English, CouchLoop",
+    keywords: "best free movies website 2026, free movies 2026, watch movies online free HD, free movies in English, CouchLoop",
   },
   {
     path: "/free-movies-in-english",
@@ -32,8 +31,7 @@ export const SEO_COLLECTIONS: SeoCollectionConfig[] = [
     title: "Free Movies in English – Watch Full HD Films Online | CouchLoop",
     description:
       "Stream free movies in English in Full HD on CouchLoop with fast streaming servers, instant subtitles, and zero sign-up required.",
-    keywords:
-      "free movies in English, watch English movies free online, HD English movies 2026, free streaming movies, CouchLoop",
+    keywords: "free movies in English, watch English movies free online, HD English movies 2026, free streaming movies, CouchLoop",
   },
   {
     path: "/free-anime-malayalam",
@@ -44,8 +42,7 @@ export const SEO_COLLECTIONS: SeoCollectionConfig[] = [
     title: "Free Anime Malayalam – Watch Sub & Dub Anime HD | CouchLoop",
     description:
       "Stream free anime Malayalam subtitles and multi-language anime dubs in HD on CouchLoop with instant server and episode switching.",
-    keywords:
-      "free anime Malayalam, Malayalam anime sub dub, watch anime free in Malayalam, anime streaming 2026, CouchLoop anime",
+    keywords: "free anime Malayalam, Malayalam anime sub dub, watch anime free in Malayalam, anime streaming 2026, CouchLoop anime",
   },
   {
     path: "/watch-anime-sub-dub",
@@ -56,8 +53,7 @@ export const SEO_COLLECTIONS: SeoCollectionConfig[] = [
     title: "Watch Free Anime Sub & Dub Online in 2026 | CouchLoop",
     description:
       "Watch free anime sub and dub online in HD on CouchLoop with Malayalam, English, Hindi, and global subtitle mirror compatibility.",
-    keywords:
-      "watch anime free sub dub, free anime streaming 2026, free anime Malayalam, dubbed anime online, CouchLoop",
+    keywords: "watch anime free sub dub, free anime streaming 2026, free anime Malayalam, dubbed anime online, CouchLoop",
   },
   {
     path: "/free-tv-series-online",
@@ -68,8 +64,7 @@ export const SEO_COLLECTIONS: SeoCollectionConfig[] = [
     title: "Free TV Series Online – Watch HD Shows & Episodes | CouchLoop",
     description:
       "Stream free TV series online in HD across drama, sci-fi, crime, and comedy with multi-language subtitles on CouchLoop.",
-    keywords:
-      "free TV series online, watch TV shows free 2026, stream series HD English Malayalam Hindi, CouchLoop series",
+    keywords: "free TV series online, watch TV shows free 2026, stream series HD English Malayalam Hindi, CouchLoop series",
   },
   {
     path: "/hindi-dubbed-movies",
@@ -80,11 +75,10 @@ export const SEO_COLLECTIONS: SeoCollectionConfig[] = [
     title: "Hindi & Malayalam Multi-Audio Free Movies HD | CouchLoop",
     description:
       "Watch free HD movies with Hindi, Malayalam, Tamil, Telugu, and English language mirror support on CouchLoop.",
-    keywords:
-      "Hindi dubbed movies free, Malayalam movies online, free anime Malayalam, multi language movies 2026, CouchLoop",
+    keywords: "Hindi dubbed movies free, Malayalam movies online, free anime Malayalam, multi language movies 2026, CouchLoop",
   },
 ];
 
-export const SEO_COLLECTION_MAP: Record<string, SeoCollectionConfig> = Object.fromEntries(
-  SEO_COLLECTIONS.map((item) => [item.path, item]),
+export const SEO_ROUTE_BY_PATH: Record<string, SeoRouteMeta> = Object.fromEntries(
+  SEO_ROUTES.map((r) => [r.path, r]),
 );

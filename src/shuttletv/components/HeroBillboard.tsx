@@ -1,5 +1,6 @@
 import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
+import { LucidWords } from "../../app/lucidMotion";
 import { prefersReducedMotion } from "../../app/ui";
 import { safeImageUrl } from "../catalog";
 import type { HeroSpotlight } from "../types";
@@ -57,63 +58,23 @@ export function HeroBillboard({
           { scale: 1, opacity: 1, duration: 0.9, ease: "power3.out" },
         );
       }
-
       const tl = gsap.timeline();
-      const words = bodyRef.current?.querySelectorAll(".stv-word");
-      if (words && words.length > 0) {
-        tl.fromTo(
-          words,
-          { yPercent: 118, opacity: 0, rotateX: -18 },
-          {
-            yPercent: 0,
-            opacity: 1,
-            rotateX: 0,
-            duration: 0.65,
-            stagger: 0.055,
-            ease: "power4.out",
-            clearProps: "transform",
-          },
-          0,
-        );
-      }
-
       tl.fromTo(
         ".stv-featured-meta",
         { y: 12, opacity: 0, letterSpacing: "0.08em" },
-        {
-          y: 0,
-          opacity: 1,
-          letterSpacing: "0em",
-          duration: 0.48,
-          ease: "power3.out",
-          clearProps: "transform,letterSpacing",
-        },
+        { y: 0, opacity: 1, letterSpacing: "0em", duration: 0.48, ease: "power3.out", clearProps: "transform,letterSpacing" },
         0.16,
       )
         .fromTo(
           ".stv-featured-desc",
           { y: 14, opacity: 0, filter: "blur(6px)" },
-          {
-            y: 0,
-            opacity: 1,
-            filter: "blur(0px)",
-            duration: 0.52,
-            ease: "power2.out",
-            clearProps: "transform,filter",
-          },
+          { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.52, ease: "power2.out", clearProps: "transform,filter" },
           0.22,
         )
         .fromTo(
           [".stv-featured-actions", ".stv-featured-dots"],
           { y: 14, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.44,
-            stagger: 0.07,
-            ease: "power3.out",
-            clearProps: "transform",
-          },
+          { y: 0, opacity: 1, duration: 0.44, stagger: 0.07, ease: "power3.out", clearProps: "transform" },
           0.28,
         );
     }, rootRef);
@@ -124,7 +85,7 @@ export function HeroBillboard({
   if (!item) return null;
 
   const saved = isSaved(item.raw.id);
-  const titleWords = item.title.split(/\s+/).filter(Boolean);
+  const dotCount = Math.min(pool.length, 5);
 
   return (
     <>
@@ -148,15 +109,8 @@ export function HeroBillboard({
         )}
         <div className="stv-featured-scrim" />
         <div ref={bodyRef} className="stv-featured-body">
-          <h1 className="stv-featured-title" aria-label={item.title}>
-            {titleWords.map((word, idx) => (
-              <span key={`${idx}-${word}`}>
-                <span className="stv-word-mask" aria-hidden="true">
-                  <span className="stv-word">{word}</span>
-                </span>
-                {idx < titleWords.length - 1 ? " " : ""}
-              </span>
-            ))}
+          <h1 key={`${spotlightIndex}-${item.title}`} className="stv-featured-title" aria-label={item.title}>
+            <LucidWords text={item.title} swap />
           </h1>
           <div className="stv-featured-meta">{item.meta}</div>
           <p className="stv-featured-desc">
@@ -186,7 +140,7 @@ export function HeroBillboard({
               <button
                 key={i}
                 type="button"
-                className={`stv-featured-dot${i === spotlightIndex % Math.min(pool.length, 5) ? " active" : ""}`}
+                className={`stv-featured-dot${i === spotlightIndex % dotCount ? " active" : ""}`}
                 aria-label={`Spotlight ${i + 1}`}
                 onClick={() => onSelectIndex(i)}
               />
@@ -204,12 +158,7 @@ export function HeroBillboard({
                 <h2>{item.title}</h2>
                 <div className="stv-hero-modal-meta">{item.meta}</div>
               </div>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label="Close"
-                onClick={() => setInfoOpen(false)}
-              >
+              <button type="button" className="icon-btn" aria-label="Close" onClick={() => setInfoOpen(false)}>
                 <span className="ms">close</span>
               </button>
             </div>
@@ -228,11 +177,7 @@ export function HeroBillboard({
                 <span className="ms fill">play_arrow</span>
                 <span>Watch now</span>
               </button>
-              <button
-                type="button"
-                className="btn tonal"
-                onClick={() => onToggleWatchlist(item.raw)}
-              >
+              <button type="button" className="btn tonal" onClick={() => onToggleWatchlist(item.raw)}>
                 <span className="ms">{saved ? "check" : "add"}</span>
                 <span>{saved ? "Saved to list" : "Add to list"}</span>
               </button>
@@ -240,7 +185,7 @@ export function HeroBillboard({
                 type="button"
                 className="btn outlined"
                 onClick={() => {
-                  onSelectIndex((spotlightIndex + 1) % Math.min(pool.length, 5));
+                  onSelectIndex((spotlightIndex + 1) % dotCount);
                   setInfoOpen(false);
                 }}
               >
