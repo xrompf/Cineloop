@@ -106,6 +106,67 @@ const DOCK_VIEWS: NavView[] = ["all", "movie", "series", "anime", "list", "chat"
 
 const QUICK_SEARCH_TERMS = ["Dune", "Breaking Bad", "Interstellar", "Attack on Titan", "Malayalam", "One Piece"];
 
+type InstallPlatform = "windows" | "arch" | "android";
+
+interface InstallBinary {
+  id: string;
+  platform: InstallPlatform;
+  title: string;
+  meta: string;
+  size: string;
+  file: string;
+  icon: string;
+  cmd?: string;
+}
+
+const INSTALL_BINARIES: InstallBinary[] = [
+  {
+    id: "win-setup",
+    platform: "windows",
+    title: "Windows Installer",
+    meta: "Windows 10/11 · x64 Setup (.exe)",
+    size: "77.9 MB",
+    file: "couchloop-windows-setup.exe",
+    icon: "desktop_windows",
+  },
+  {
+    id: "win-portable",
+    platform: "windows",
+    title: "Windows Portable",
+    meta: "Windows 10/11 · No install needed (.exe)",
+    size: "77.7 MB",
+    file: "couchloop-windows-portable.exe",
+    icon: "folder_zip",
+  },
+  {
+    id: "arch-pacman",
+    platform: "arch",
+    title: "Arch Linux Package",
+    meta: "Arch / Manjaro / EndeavourOS · x64 (.pacman)",
+    size: "71.6 MB",
+    file: "couchloop-archlinux-x64.pacman",
+    icon: "brand:archlinux",
+    cmd: "sudo pacman -U couchloop-archlinux-x64.pacman",
+  },
+  {
+    id: "android-apk",
+    platform: "android",
+    title: "Android App",
+    meta: "Android 8.0+ · Universal (.apk)",
+    size: "15.8 MB",
+    file: "couchloop.apk",
+    icon: "brand:android",
+  },
+];
+
+function detectPreferredPlatform(): InstallPlatform {
+  if (typeof navigator === "undefined") return "windows";
+  const ua = navigator.userAgent.toLowerCase();
+  if (ua.includes("android")) return "android";
+  if (ua.includes("linux") && !ua.includes("android")) return "arch";
+  return "windows";
+}
+
 function parseLocationRoute(): { view: NavView; query: string; routePath: string } {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   const params = new URLSearchParams(window.location.search);
@@ -153,7 +214,9 @@ export default function App() {
   const dark = useDark(theme);
   const wide = useWide();
   const [styleOpen, setStyleOpen] = useState(false);
+  const [installOpen, setInstallOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const preferredPlatform = useMemo(() => detectPreferredPlatform(), []);
   const [isScrolledTop, setIsScrolledTop] = useState(true);
 
   useEffect(() => {
@@ -744,6 +807,7 @@ export default function App() {
 
       if (e.key === "Escape") {
         setStyleOpen(false);
+        setInstallOpen(false);
         return;
       }
 
@@ -916,12 +980,33 @@ export default function App() {
             onClick={() => switchView("search")}
             active={!playerSession && currentView === "search"}
           />
-          <IconButton icon="palette" title={t.style} onClick={() => setStyleOpen((v) => !v)} active={styleOpen} />
+          <IconButton
+            icon="palette"
+            title={t.style}
+            onClick={() => {
+              setInstallOpen(false);
+              setStyleOpen((v) => !v);
+            }}
+            active={styleOpen}
+          />
           <IconButton
             icon={theme === "dark" ? "dark_mode" : theme === "light" ? "light_mode" : "contrast"}
             title={`${t.theme}: ${t[theme]}`}
             onClick={handleToggleTheme}
           />
+          <button
+            type="button"
+            className="stv-install-btn"
+            onClick={() => {
+              setStyleOpen(false);
+              setInstallOpen((v) => !v);
+            }}
+            aria-expanded={installOpen}
+            title="Install CouchLoop 1.0 desktop & mobile binaries"
+          >
+            <Glyph name="download" size={18} />
+            <span>Install</span>
+          </button>
         </div>
       </header>
 
@@ -1436,6 +1521,78 @@ export default function App() {
             >
               {t.reset}
             </Button>
+          </Section>
+        </Sheet>
+      )}
+
+      {installOpen && (
+        <Sheet key="install-sheet" wide={wide} title="Install CouchLoop 1.0" onClose={() => setInstallOpen(false)} t={t}>
+          <Section>
+            <p className="stv-install-lead">
+              Download the native CouchLoop v1.0 app directly for your device — ad-free streaming, Material You design, and instant launch.
+            </p>
+          </Section>
+
+          <Section title="Release Binaries (v1.0)">
+            <div className="stv-install-list">
+              {INSTALL_BINARIES.map((bin) => {
+                const isRecommended = bin.platform === preferredPlatform;
+                return (
+                  <div key={bin.id} className={`stv-install-card${isRecommended ? " recommended" : ""}`}>
+                    <div className="stv-install-row">
+                      <div className="stv-install-info">
+                        <span className="stv-install-icon" aria-hidden="true">
+                          <Glyph name={bin.icon} size={22} />
+                        </span>
+                        <div style={{ minWidth: 0 }}>
+                          <div className="stv-install-title">
+                            <span>{bin.title}</span>
+                            {isRecommended && <span className="stv-install-badge">Recommended</span>}
+                          </div>
+                          <div className="stv-install-meta">
+                            {bin.meta} · {bin.size}
+                          </div>
+                        </div>
+                      </div>
+                      <a href={`/downloads/${bin.file}`} download={bin.file} className="stv-install-dl">
+                        <Glyph name="download" size={16} />
+                        <span>Download</span>
+                      </a>
+                    </div>
+                    {bin.cmd && (
+                      <div className="stv-install-cmd">
+                        <code>{bin.cmd}</code>
+                        <button
+                          type="button"
+                          className="stv-install-copy"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(bin.cmd!).then(
+                              () => setToast("Copied pacman install command"),
+                              () => setToast("Copy command manually: " + bin.cmd),
+                            );
+                          }}
+                        >
+                          Copy
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </Section>
+
+          <Section title="Source Release">
+            <a
+              href="https://github.com/xrompf/install-couchloop/releases/tag/1.0"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="stv-install-dl"
+              style={{ width: "fit-content" }}
+            >
+              <Glyph name="open_in_new" size={16} />
+              <span>View v1.0 Release Notes on GitHub</span>
+            </a>
           </Section>
         </Sheet>
       )}
