@@ -971,6 +971,68 @@
   max-width: 72ch;
 }
 
+.stv-faq-box {
+  margin-top: 28px;
+  padding: 20px 24px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--surface-container-low) 52%, transparent);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 44%, transparent);
+}
+
+.stv-faq-box h2 {
+  margin: 0 0 12px;
+  font-size: clamp(18px, 2.2vw, 22px);
+  line-height: 1.2;
+  color: var(--on-surface);
+}
+
+.stv-faq-list {
+  display: grid;
+  gap: 8px;
+}
+
+.stv-faq-item {
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-container) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--outline-variant) 34%, transparent);
+  padding: 12px 16px;
+}
+
+.stv-faq-item summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14.5px;
+  color: var(--on-surface);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stv-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.stv-faq-item summary::after {
+  content: "+";
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--on-surface-variant);
+  flex-shrink: 0;
+}
+
+.stv-faq-item[open] summary::after {
+  content: "−";
+}
+
+.stv-faq-item p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--on-surface-variant);
+}
+
 .stv-legal-card h1 {
   margin: 0 0 12px;
   font-size: clamp(24px, 3vw, 32px);

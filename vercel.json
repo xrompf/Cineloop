@@ -1,7 +1,23 @@
 {
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "headers": [
+    {
+      "source": "/(sitemap\\.xml|robots\\.txt)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=3600, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/(og-image\\.png|couchloop-ad\\.mp4|favicon\\.svg)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=86400" }
+      ]
+    }
+  ],
   "rewrites": [
     {
-      "source": "/((?!sitemap\\.xml|robots\\.txt|favicon\\.svg|assets/|.*\\..*).*)",
+      "source": "/((?!sitemap\\.xml|robots\\.txt|favicon\\.svg|og-image\\.png|couchloop-ad\\.mp4|assets/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]

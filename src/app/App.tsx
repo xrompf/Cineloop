@@ -38,7 +38,7 @@ import { DICTS, type Dict } from "./i18n";
 import { LucidHeading, LucidWords } from "./lucidMotion";
 import { LegalView, MornyeFooter, PromoAdView } from "./MornyeViews";
 import { NavIcon } from "./NavIcons";
-import { SEO_ROUTES, SEO_ROUTE_BY_PATH } from "./seoRoutes";
+import { HOME_FAQS, SEO_ROUTES, SEO_ROUTE_BY_PATH } from "./seoRoutes";
 import { Button, Glyph, IconButton, Morph, prefersReducedMotion, Section, useCycle } from "./ui";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -297,16 +297,17 @@ export default function App() {
     [applyPaletteToRoot, dark, scheme, seed, theme],
   );
 
-  // Dynamic SEO metadata, canonical URL & Schema.org JSON-LD
+  // Dynamic SEO metadata, canonical URL, hreflang, robots & Schema.org JSON-LD
   useEffect(() => {
     const seoRoute = playerSession ? undefined : SEO_ROUTE_BY_PATH[routePath];
     let pageTitle = "CouchLoop – Watch Free Movies Online HD, TV Shows & Anime";
     let pageDesc =
-      "Watch free movies online in HD, binge TV shows, and stream anime sub & dub in English and Malayalam on CouchLoop—fast servers, zero sign-up.";
+      "Watch free movies online in HD, binge TV shows, and stream anime sub & dub in English and Malayalam on CouchLoop—no ads, zero sign-up.";
     let pageKeywords =
-      "watch movies online free, free movies online, best free movies website 2026, watch full movies online free, 1080p HD movies no sign up, free movies in English, watch anime online free, free anime sub and dub, free anime Malayalam, Malayalam anime sub dub, free TV series online, watch TV shows free HD, fmovies, fmoviesto3, fmovies alternative, aniwaves, aniwave, aniwaves alternative, shuttletv, shuttletv.pk, shuttletv alternative, Hindi dubbed movies, Tamil Telugu anime, CouchLoop";
+      "watch movies online free, free movies online, best free movies website 2026, watch free movies no ads, watch anime online free, hianime alternative, 9anime alternative, free anime sub and dub, free anime Malayalam, free TV series online, 123movies alternative, soap2day alternative, cineby alternative, fmovies alternative, aniwaves alternative, shuttletv alternative, Hindi dubbed movies, CouchLoop";
     let crumbName = "Home";
     const resolvedPath = seoRoute ? seoRoute.path : VIEW_PATHS[currentView];
+    const isThinUtility = !playerSession && (currentView === "list" || (currentView === "search" && Boolean(activeSearchQuery)));
 
     if (playerSession) {
       const playingTitle = playerSession.kind === "media" ? playerSession.item.name : playerSession.title;
@@ -332,21 +333,21 @@ export default function App() {
       pageDesc =
         "Watch trending and top-rated free movies online in HD in English and global languages on CouchLoop with fast servers and zero sign-up.";
       pageKeywords =
-        "free movies online, watch movies online free, free movies in English, 1080p HD movies, fmovies alternative, shuttletv alternative, CouchLoop";
+        "free movies online, watch movies online free, free movies in English, 1080p HD movies, fmovies alternative, 123movies alternative, shuttletv alternative, CouchLoop";
       crumbName = "Movies";
     } else if (currentView === "series") {
       pageTitle = "Free TV Series Online – Popular Shows HD | CouchLoop";
       pageDesc =
         "Watch free TV series online in HD across drama, sci-fi, crime, action, and comedy with instant season and episode switching on CouchLoop.";
       pageKeywords =
-        "free TV series online, watch TV shows free HD, stream full seasons online, Netflix Prime Disney series free, CouchLoop";
+        "free TV series online, watch TV shows free HD, cineby alternative, watchseries alternative, Netflix Prime Disney series free, CouchLoop";
       crumbName = "TV Series";
     } else if (currentView === "anime") {
       pageTitle = "Free Anime Malayalam, Sub & Dub Streaming | CouchLoop";
       pageDesc =
         "Watch anime online free in HD with Sub & Dub, Malayalam subtitles, English audio, and daily catalog updates on CouchLoop.";
       pageKeywords =
-        "watch anime online free, free anime Malayalam, anime sub and dub, aniwaves alternative, aniwave HD anime, CouchLoop";
+        "watch anime online free, hianime alternative, 9anime alternative, free anime Malayalam, anime sub and dub, aniwaves alternative, CouchLoop";
       crumbName = "Anime";
     } else if (currentView === "list") {
       pageTitle = "My Watchlist – Saved Movies & Anime | CouchLoop";
@@ -378,13 +379,22 @@ export default function App() {
 
     const origin = "https://couchloop.co.uk";
     const canonicalUrl = `${origin}${resolvedPath}`;
-    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (!canonical) {
-      canonical = document.createElement("link");
-      canonical.rel = "canonical";
-      document.head.appendChild(canonical);
-    }
-    canonical.href = canonicalUrl;
+    const setLink = (rel: string, href: string, extra?: Record<string, string>) => {
+      const sel = extra?.hreflang ? `link[rel="${rel}"][hreflang="${extra.hreflang}"]` : `link[rel="${rel}"]`;
+      let el = document.querySelector<HTMLLinkElement>(sel);
+      if (!el) {
+        el = document.createElement("link");
+        el.rel = rel;
+        if (extra) {
+          for (const [k, v] of Object.entries(extra)) el.setAttribute(k, v);
+        }
+        document.head.appendChild(el);
+      }
+      el.href = href;
+    };
+    setLink("canonical", canonicalUrl);
+    setLink("alternate", canonicalUrl, { hreflang: "en" });
+    setLink("alternate", canonicalUrl, { hreflang: "x-default" });
 
     const setMeta = (attr: "name" | "property", key: string, content: string) => {
       let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
@@ -396,15 +406,26 @@ export default function App() {
       el.setAttribute("content", content);
     };
 
+    const ogImage = `${origin}/og-image.png`;
+    setMeta(
+      "name",
+      "robots",
+      isThinUtility
+        ? "noindex, follow"
+        : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    );
     setMeta("name", "description", pageDesc);
     setMeta("name", "keywords", pageKeywords);
     setMeta("property", "og:url", canonicalUrl);
     setMeta("property", "og:title", pageTitle);
     setMeta("property", "og:description", pageDesc);
-    setMeta("property", "og:image", `${origin}/favicon.svg`);
+    setMeta("property", "og:image", ogImage);
+    setMeta("property", "og:image:width", "1200");
+    setMeta("property", "og:image:height", "630");
+    setMeta("property", "og:image:type", "image/png");
     setMeta("name", "twitter:title", pageTitle);
     setMeta("name", "twitter:description", pageDesc);
-    setMeta("name", "twitter:image", `${origin}/favicon.svg`);
+    setMeta("name", "twitter:image", ogImage);
 
     const crumbs =
       resolvedPath === "/"
@@ -434,6 +455,28 @@ export default function App() {
         description: pageDesc,
         url: canonicalUrl,
         isPartOf: { "@type": "WebSite", name: "CouchLoop", url: `${origin}/` },
+      });
+    }
+    if (seoRoute?.faqs?.length) {
+      graph.push({
+        "@type": "FAQPage",
+        mainEntity: seoRoute.faqs.map((f) => ({
+          "@type": "Question",
+          name: f.q,
+          acceptedAnswer: { "@type": "Answer", text: f.a },
+        })),
+      });
+    }
+    if (currentView === "promo") {
+      graph.push({
+        "@type": "VideoObject",
+        name: "CouchLoop Launch Ad (16s HD)",
+        description: pageDesc,
+        thumbnailUrl: ogImage,
+        uploadDate: "2026-12-07",
+        duration: "PT16S",
+        contentUrl: `${origin}/couchloop-ad.mp4`,
+        embedUrl: `${origin}/promo`,
       });
     }
     ld.textContent = JSON.stringify({
@@ -1083,6 +1126,18 @@ export default function App() {
                     onOpenAnime={openAnimePlayer}
                   />
                 </section>
+
+                <section className="stv-faq-box" aria-label="Frequently Asked Questions">
+                  <h2>Frequently Asked Questions</h2>
+                  <div className="stv-faq-list">
+                    {HOME_FAQS.map((faq) => (
+                      <details key={faq.q} className="stv-faq-item">
+                        <summary>{faq.q}</summary>
+                        <p>{faq.a}</p>
+                      </details>
+                    ))}
+                  </div>
+                </section>
               </>
             ) : currentView === "search" ? (
               <section className="stv-shelf">
@@ -1213,6 +1268,19 @@ export default function App() {
                   onOpenMedia={openMediaPlayer}
                   onOpenAnime={openAnimePlayer}
                 />
+                {activeSeoMeta && activeSeoMeta.faqs.length > 0 && (
+                  <section className="stv-faq-box" aria-label={`${activeSeoMeta.heading} FAQ`}>
+                    <h2>{activeSeoMeta.heading} — Frequently Asked Questions</h2>
+                    <div className="stv-faq-list">
+                      {activeSeoMeta.faqs.map((faq) => (
+                        <details key={faq.q} className="stv-faq-item" open>
+                          <summary>{faq.q}</summary>
+                          <p>{faq.a}</p>
+                        </details>
+                      ))}
+                    </div>
+                  </section>
+                )}
               </>
             ) : currentView === "chat" ? (
               <CommunityChat onToast={setToast} />
