@@ -365,9 +365,9 @@ export default function App() {
     const seoRoute = playerSession ? undefined : SEO_ROUTE_BY_PATH[routePath];
     let pageTitle = "CouchLoop – Watch Free Movies Online HD, TV Shows & Anime";
     let pageDesc =
-      "Watch free movies online in HD, binge TV shows, and stream anime sub & dub in English and Malayalam on CouchLoop—no ads, zero sign-up.";
+      "Watch free movies online in HD, stream 10,000+ TV series, and watch anime online free SUB & DUB on CouchLoop—zero ads, daily updates, no account required.";
     let pageKeywords =
-      "watch movies online free, free movies online, best free movies website 2026, watch free movies no ads, watch anime online free, hianime alternative, 9anime alternative, free anime sub and dub, free anime Malayalam, free TV series online, 123movies alternative, soap2day alternative, cineby alternative, fmovies alternative, aniwaves alternative, shuttletv alternative, Hindi dubbed movies, CouchLoop";
+      "watch movies online free, free movies online, best free movies website 2026, watch free movies no ads, watch anime online free, free anime streaming, sub dub anime, hianime alternative, hianimes.se, hianime.ba, aniwatch, aniwatchtv, animeback, tsukuyomi, 9anime alternative, free anime sub and dub, free anime Malayalam, free TV series online, fmovies, fmovies free, fmoviesis, 123movies, putlocker, hdtoday, gomovies, Free - All movies list, soap2day alternative, cineby alternative, aniwaves alternative, shuttletv alternative, Hindi dubbed movies, CouchLoop";
     let crumbName = "Home";
     const resolvedPath = seoRoute ? seoRoute.path : VIEW_PATHS[currentView];
     const isThinUtility = !playerSession && (currentView === "list" || (currentView === "search" && Boolean(activeSearchQuery)));
@@ -394,23 +394,23 @@ export default function App() {
     } else if (currentView === "movie") {
       pageTitle = "Free Movies in English & HD Films 2026 | CouchLoop";
       pageDesc =
-        "Watch trending and top-rated free movies online in HD in English and global languages on CouchLoop with fast servers and zero sign-up.";
+        "Watch trending and top-rated free movies online in HD organized by popularity and updated daily—zero ads and no registration on CouchLoop.";
       pageKeywords =
-        "free movies online, watch movies online free, free movies in English, 1080p HD movies, fmovies alternative, 123movies alternative, shuttletv alternative, CouchLoop";
+        "free movies online, watch movies online free, free movies in English, 1080p HD movies, fmovies, fmoviesis, fmovies free, 123movies, putlocker, hdtoday, gomovies, Free - All movies list, shuttletv alternative, CouchLoop";
       crumbName = "Movies";
     } else if (currentView === "series") {
       pageTitle = "Free TV Series Online – Popular Shows HD | CouchLoop";
       pageDesc =
         "Watch free TV series online in HD across drama, sci-fi, crime, action, and comedy with instant season and episode switching on CouchLoop.";
       pageKeywords =
-        "free TV series online, watch TV shows free HD, cineby alternative, watchseries alternative, Netflix Prime Disney series free, CouchLoop";
+        "free TV series online, watch TV shows free HD, cineby alternative, watchseries alternative, fmovies tv series, Netflix Prime Disney series free, CouchLoop";
       crumbName = "TV Series";
     } else if (currentView === "anime") {
       pageTitle = "Free Anime Malayalam, Sub & Dub Streaming | CouchLoop";
       pageDesc =
-        "Watch anime online free in HD with Sub & Dub, Malayalam subtitles, English audio, and daily catalog updates on CouchLoop.";
+        "Watch anime online free in HD with English Sub & Dub, Malayalam subtitles, smooth playback, and daily episode updates on CouchLoop—no account required.";
       pageKeywords =
-        "watch anime online free, hianime alternative, 9anime alternative, free anime Malayalam, anime sub and dub, aniwaves alternative, CouchLoop";
+        "watch anime online free, hianime alternative, hianimes.se, hianime.ba, aniwatch, aniwatchtv, animeback, tsukuyomi, 9anime alternative, free anime Malayalam, anime sub and dub, aniwaves alternative, CouchLoop";
       crumbName = "Anime";
     } else if (currentView === "list") {
       pageTitle = "My Watchlist – Saved Movies & Anime | CouchLoop";

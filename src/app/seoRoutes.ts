@@ -41,12 +41,12 @@ export const SEO_ROUTES: SeoRouteMeta[] = [
     view: "movie",
     heading: "Watch Movies Online Free HD",
     subtitle:
-      "Watch full movies online free in 1080p HD with zero registration, fast streaming servers, and multi-language subtitles across every genre.",
+      "Watch over 10,000 full movies and TV shows online free in HD with zero ads, zero registration, organized by popularity and updated daily.",
     title: "Watch Movies Online Free HD – No Sign-Up | CouchLoop",
     description:
-      "Watch all your favorite movies and TV shows online for free in Full HD on CouchLoop. Fast streaming servers, zero sign-up, and multi-subtitle support.",
+      "Watch free movies online in HD with zero ads and no registration. Stream 10,000+ movies & TV series organized by popularity and updated daily on CouchLoop.",
     keywords:
-      "watch movies online free, free movies online, watch full movies online free, 1080p free movies, stream movies no sign up, fmovies, shuttletv, CouchLoop",
+      "watch movies online free, free movies online, watch full movies online free, 1080p free movies, stream movies no sign up, fmovies, fmovies free, fmovies hd, fmoviesis, 123movies, putlocker, putlockers, hdtoday, gomovies, Free - All movies list, shuttletv, CouchLoop",
     faqs: [
       {
         q: "How do I watch full movies online free in 1080p HD on CouchLoop?",
@@ -63,12 +63,12 @@ export const SEO_ROUTES: SeoRouteMeta[] = [
     view: "anime",
     heading: "Watch Anime Online Free (Sub & Dub)",
     subtitle:
-      "Watch anime online free in HD with Japanese subbed and English dubbed streams, instant episode switching, and Malayalam and global subtitles.",
+      "Watch anime online free in HD with English Subbed and Dubbed streams, smooth playback, latest episodes updated daily, and no account required.",
     title: "Watch Anime Online Free HD Sub & Dub | CouchLoop",
     description:
-      "Watch anime online free in HD with sub and dub on CouchLoop. Fast streaming servers, clean Material You layout, zero sign-up, and daily updates.",
+      "Stream thousands of anime series and movies for free in HD quality. Watch English Sub & Dub anime online with smooth playback, daily updates, and zero registration.",
     keywords:
-      "watch anime online free, free anime sub and dub, aniwaves, aniwave, hianime alternative, watch anime HD, anime streaming no ads, free anime Malayalam, CouchLoop anime",
+      "watch anime online free, free anime streaming online, anime free, sub dub anime, free anime sub and dub, hianime, hianimes.se, hianime.ba, aniwatch, aniwatchtv, animeback, tsukuyomi, aniwaves, aniwave, watch anime HD, anime streaming no ads, free anime Malayalam, CouchLoop anime",
     faqs: [
       {
         q: "Are both English Dub and Japanese Sub anime episodes available?",
@@ -85,12 +85,12 @@ export const SEO_ROUTES: SeoRouteMeta[] = [
     view: "anime",
     heading: "HiAnime & 9anime Alternative – Free Anime",
     subtitle:
-      "Stream thousands of subbed and dubbed anime episodes on a clean, ad-free HiAnime, 9anime, and Gogoanime alternative with instant mirror fallback.",
+      "Stream thousands of English Subbed and Dubbed anime series and movies for free in HD quality with smooth playback, daily updates, and no registration required.",
     title: "HiAnime & 9anime Alternative – Free Anime | CouchLoop",
     description:
-      "Looking for a fast HiAnime, 9anime, or Gogoanime alternative? Stream free HD sub and dub anime episodes on CouchLoop with zero popups and clean navigation.",
+      "Stream thousands of anime series and movies for free in HD on CouchLoop—the fast HiAnime, AniWatch, and 9anime alternative with English Sub & Dub and no account.",
     keywords:
-      "hianime alternative, 9anime alternative, gogoanime alternative, sites like hianime 2026, watch anime online free no ads, sub dub anime streaming, CouchLoop",
+      "hianime alternative, hianime, hianimes.se, hianime.ba, aniwatch alternative, animeback alternative, tsukuyomi alternative, 9anime alternative, gogoanime alternative, sites like hianime 2026, watch anime online free no ads, sub dub anime streaming, CouchLoop",
     faqs: [
       {
         q: "Why use CouchLoop as a HiAnime or 9anime alternative?",
@@ -99,6 +99,46 @@ export const SEO_ROUTES: SeoRouteMeta[] = [
       {
         q: "Does CouchLoop remember my anime watchlist without creating an account?",
         a: "Yes. Tap the + button on any anime card to save it directly to your local browser Watchlist for one-click access anytime.",
+      },
+    ],
+  },
+  {
+    path: "/aniwatch-alternative",
+    view: "anime",
+    heading: "AniWatch & AnimeBack Alternative – Free SUB & DUB",
+    subtitle:
+      "Watch your favorite SUB and DUB anime series and movies in HD anytime on a fast AniWatch, AniWatchTV, and AnimeBack alternative with zero account friction.",
+    title: "AniWatch & AnimeBack Alternative – Free SUB/DUB | CouchLoop",
+    description:
+      "Watch free anime online SUB and DUB in HD on CouchLoop, the clean AniWatch (aniwatchtv.ws) & AnimeBack alternative with smooth playback and instant episode switching.",
+    keywords:
+      "aniwatch, aniwatchtv, aniwatchtv.ws, aniwatch official, aniwatch alternative, animeback, animeback.net, zoro.to alternative, watch free anime online SUB and DUB, free anime series and movies HD, CouchLoop anime",
+    faqs: [
+      {
+        q: "Does CouchLoop support both SUB and DUB anime like AniWatch and AnimeBack?",
+        a: "Yes. Every anime series lets you switch between SUB and DUB inside the player with full episode selectors and multiple HD backup servers.",
+      },
+      {
+        q: "Can I watch anime movies and ongoing series without creating an account?",
+        a: "Yes. Start watching immediately with no sign-up, and bookmark series in your local browser Watchlist.",
+      },
+    ],
+  },
+  {
+    path: "/tsukuyomi-hianime-alternative",
+    view: "anime",
+    heading: "Tsukuyomi & HiAnime Alternative – Trending Anime",
+    subtitle:
+      "Explore trending anime and latest episodes updated daily—stream subbed and dubbed anime instantly in HD with smooth playback and zero registration.",
+    title: "Tsukuyomi & HiAnime Alternative – Free Anime | CouchLoop",
+    description:
+      "Watch anime online free and stream subbed & dubbed anime instantly on CouchLoop—explore trending anime and latest episodes like Tsukuyomi.tv and HiAnime.",
+    keywords:
+      "tsukuyomi, tsukuyomi.tv, tsukuyomi anime, hianimes.se, hianime.ba, watch anime online free, stream subbed dubbed anime instantly, trending anime latest episodes, CouchLoop",
+    faqs: [
+      {
+        q: "How often are trending anime and latest episodes updated?",
+        a: "CouchLoop pulls live AniList trending and popularity rankings continuously so newly airing episodes and seasonal hits stay up to date.",
       },
     ],
   },
@@ -255,16 +295,34 @@ export const SEO_ROUTES: SeoRouteMeta[] = [
     ],
   },
   {
+    path: "/free-all-movies-popular",
+    view: "movie",
+    heading: "Free - All Movies List (Popular HD Movies)",
+    subtitle:
+      "Find all the best free movies to watch right now organized by popularity and updated daily—browse trending cinema, genre hits, and top-rated picks.",
+    title: "Free - All Movies List – Popular Free Movies | CouchLoop",
+    description:
+      "What are the best free movies to watch right now? Browse CouchLoop's Free - All movies list organized by popularity and updated daily in HD with no sign-up.",
+    keywords:
+      "Free - All movie list, Free - All movies, movies to watch on Free - All, list of free movies, free movies organized by popularity, JustWatch free movies, watch free movies online, CouchLoop",
+    faqs: [
+      {
+        q: "How are free movies organized on CouchLoop?",
+        a: "Movies are organized by popularity, release year, IMDb/Cinemeta rating, and genre, and updated daily so you never miss trending releases.",
+      },
+    ],
+  },
+  {
     path: "/fmovies-alternative-2026",
     view: "movie",
     heading: "FMovies Alternative 2026 – Free HD Cinema",
     subtitle:
-      "Explore a clean, fast FMovies alternative with trending movies, full TV seasons, multi-server fallback, and zero account sign-up.",
+      "Watch over 10,000 full HD movies and TV series online free without registering or paying—a fast, clean FMovies alternative updated daily.",
     title: "FMovies Alternative 2026 – Free HD Movies | CouchLoop",
     description:
-      "Looking for a reliable FMovies alternative in 2026? Stream thousands of free HD movies and TV shows online with fast mirrors on CouchLoop.",
+      "Looking for a reliable FMovies (fmoviesis.com) alternative in 2026? Stream 10,000+ free HD movies and TV series online with zero ads and no sign-up on CouchLoop.",
     keywords:
-      "fmovies alternative, fmoviesto3 alternative, sites like fmovies 2026, watch movies online free HD, free movie streaming site, CouchLoop",
+      "fmovies, fmovies alternative, fmoviesis, fmovies free, fmovies hd, fmovieswatch, fmoviesto3 alternative, official fmovies, 123movies, putlocker, putlockers, hdtoday, gomovies, sites like fmovies 2026, watch movies online free HD, CouchLoop",
     faqs: [
       {
         q: "Does CouchLoop have multiple backup servers like FMovies?",

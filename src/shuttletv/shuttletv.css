@@ -879,6 +879,17 @@
   letter-spacing: -0.02em;
 }
 
+.stv-player-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.stv-download-btn {
+  text-decoration: none;
+}
+
 .stv-server-box {
   display: flex;
   flex-direction: column;

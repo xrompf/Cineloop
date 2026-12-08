@@ -42,7 +42,6 @@ type ServerId =
   | "vidfast"
   | "nontongo"
   | "peachify"
-  | "vidrock"
   | "vidstorm"
   | "vembed"
   | "vidsrcmov"
@@ -80,7 +79,6 @@ const STREAM_SERVERS: ServerDef[] = [
   { id: "vidfast", label: "Vidfast", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
   { id: "nontongo", label: "Nontongo", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
   { id: "peachify", label: "Peachify", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
-  { id: "vidrock", label: "Vidrock", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
   { id: "vidstorm", label: "Vidstorm", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
   { id: "vembed", label: "Vembed", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
   { id: "vidsrcmov", label: "VidSrcMov", meta: "Multi-Sub", category: "standard", hasAds: true, supportsOriginalAudio: true, supportsMultiSub: true },
@@ -196,11 +194,6 @@ function buildServerUrl(
       return isTv
         ? `https://peachify.net/embed/tv/${t}/${s}/${e}`
         : `https://peachify.net/embed/movie/${t}`;
-    case "vidrock":
-      if (!t) return "";
-      return isTv
-        ? `https://vidrock.net/tv/${t}/${s}/${e}`
-        : `https://vidrock.net/movie/${t}`;
     case "vidstorm":
       if (!t) return "";
       return isTv
@@ -417,6 +410,13 @@ export function PlayerWorkspace({
       ? ""
       : rawStreamUrl;
 
+  const vidrockDownloadId = tmdbId ? encodeURIComponent(tmdbId) : resolvedImdb ? encodeURIComponent(resolvedImdb) : "";
+  const vidrockDownloadUrl = vidrockDownloadId
+    ? streamParams.isTv
+      ? `https://vidvault.to/tv/${vidrockDownloadId}/${encodeURIComponent(activeSeason)}/${encodeURIComponent(activeEpisode)}`
+      : `https://vidvault.to/movie/${vidrockDownloadId}`
+    : "";
+
   const activeLangObj = useMemo(() => {
     if (selectedLang === "all" || !titleSupport) return null;
     return titleSupport.languages.find((l) => l.code === selectedLang) || null;
@@ -533,10 +533,24 @@ export function PlayerWorkspace({
         <h2 key={title}>
           <LucidWords text={title} swap />
         </h2>
-        <button type="button" className="btn tonal" onClick={onClose}>
-          <span className="ms">arrow_back</span>
-          <span>Back to Catalog</span>
-        </button>
+        <div className="stv-player-head-actions">
+          {vidrockDownloadUrl && (
+            <a
+              href={vidrockDownloadUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn filled stv-download-btn"
+              title="Download via VidRock"
+            >
+              <span className="ms">download</span>
+              <span>{streamParams.isTv ? "Download Episode" : "Download Movie"}</span>
+            </a>
+          )}
+          <button type="button" className="btn tonal" onClick={onClose}>
+            <span className="ms">arrow_back</span>
+            <span>Back to Catalog</span>
+          </button>
+        </div>
       </div>
 
       <div className="stv-server-box">
